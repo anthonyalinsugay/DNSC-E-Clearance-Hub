@@ -1,0 +1,88 @@
+*{box-sizing:border-box}body{margin:0;background:#f3f6fa;color:#172b3a;font:16px/1.6 Arial,sans-serif}header{background:#123047;color:white;padding:18px 6%;display:flex;justify-content:space-between;align-items:center}header a{color:white;text-decoration:none;margin-right:18px;font-weight:bold}main{max-width:1000px;margin:48px auto;padding:0 20px}.hero,.panel{background:white;padding:36px;border-radius:14px;box-shadow:0 8px 28px #102b3a12}.hero h1{font-size:2.4rem}.panel{max-width:620px;margin:auto}label{display:block;margin:18px 0}input{display:block;width:100%;padding:12px;border:1px solid #bdcbd5;border-radius:7px;margin-top:6px}button,.button{display:inline-block;background:#16758a;color:white;border:0;border-radius:7px;padding:12px 20px;text-decoration:none;cursor:pointer}.flash{padding:12px;border-radius:7px;background:#e8f2f7}.flash.error{background:#ffe8e8}.flash.success{background:#e6f7ed}
+
+/* ========================================
+   DNSC LANDING PAGE TOP NAVIGATION
+======================================== */
+
+.home-topbar {
+    min-height: 88px;
+    background: #06432F;
+    padding: 12px 6%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 3px solid #0D8B61;
+}
+
+.home-topbar-brand {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
+
+.home-topbar-brand img {
+    width: 58px;
+    height: 58px;
+    object-fit: contain;
+    background: white;
+    border-radius: 50%;
+    padding: 4px;
+}
+
+.home-topbar-text h1 {
+    color: white;
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: 2px;
+    margin: 0;
+    line-height: 1.2;
+}
+
+.home-topbar-text h2 {
+    color: white;
+    font-size: 12px;
+    letter-spacing: 1px;
+    margin: 3px 0;
+}
+
+.home-topbar-text p {
+    color: #C9E4D7;
+    font-size: 11px;
+    letter-spacing: 2px;
+    margin: 0;
+}
+
+.home-topbar-label {
+    color: #D7EEE4;
+    font-size: 12px;
+    letter-spacing: 1.5px;
+    font-weight: bold;
+}
+
+/* Mobile Responsive */
+@media (max-width: 600px) {
+    .home-topbar {
+        padding: 12px 18px;
+    }
+
+    .home-topbar-brand img {
+        width: 45px;
+        height: 45px;
+    }
+
+    .home-topbar-text h1 {
+        font-size: 23px;
+    }
+
+    .home-topbar-text h2 {
+        font-size: 9px;
+    }
+
+    .home-topbar-text p {
+        font-size: 9px;
+    }
+
+    .home-topbar-label {
+        display: none;
+    }
+}

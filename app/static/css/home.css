@@ -1,0 +1,212 @@
+/* =================================
+   DNSC E-CLEARANCE LANDING PAGE
+================================= */
+
+.home-page {
+    width: 100%;
+    max-width: 1150px;
+    min-height: 570px;
+    margin: 40px auto;
+    display: grid;
+    grid-template-columns: 1.1fr 0.9fr;
+    background: #ffffff;
+    border-radius: 18px;
+    overflow: hidden;
+    box-shadow: 0 12px 35px rgba(0, 0, 0, 0.10);
+}
+
+/* LEFT PANEL */
+
+.home-info {
+    background: linear-gradient(145deg, #073c2b, #10251e);
+    color: #ffffff;
+    padding: 45px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.home-brand {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    margin-bottom: 50px;
+}
+
+.home-brand img {
+    width: 78px;
+    height: 78px;
+    object-fit: contain;
+    background: #ffffff;
+    border-radius: 50%;
+    padding: 3px;
+}
+
+.home-brand h3 {
+    color: #ffffff;
+    font-size: 16px;
+    line-height: 1.4;
+    margin: 0;
+}
+
+.home-brand p {
+    color: #a9d7bd;
+    font-size: 12px;
+    letter-spacing: 2px;
+    margin: 5px 0 0;
+}
+
+.home-info h1 {
+    color: #ffffff;
+    font-size: 38px;
+    line-height: 1.2;
+    margin: 0 0 18px;
+}
+
+.home-description {
+    color: #d0e2d8;
+    font-size: 14px;
+    line-height: 1.8;
+    margin-bottom: 28px;
+}
+
+.home-feature {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    padding: 16px;
+    border-radius: 12px;
+    margin-top: 12px;
+}
+
+.home-feature h4 {
+    color: #a9e5c1;
+    font-size: 14px;
+    margin: 0 0 7px;
+}
+
+.home-feature p {
+    color: #d0e2d8;
+    font-size: 12px;
+    line-height: 1.6;
+    margin: 0;
+}
+
+/* RIGHT LOGIN PANEL */
+
+.home-login {
+    background: #ffffff;
+    padding: 50px 45px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.home-login-label {
+    color: #16865c;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 3px;
+}
+
+.home-login h2 {
+    color: #172c23;
+    font-size: 30px;
+    margin: 12px 0;
+}
+
+.home-login-description {
+    color: #777777;
+    font-size: 14px;
+    line-height: 1.6;
+    margin-bottom: 25px;
+}
+
+.home-login form label {
+    display: block;
+    color: #333333;
+    font-size: 13px;
+    font-weight: 600;
+    margin: 17px 0 8px;
+}
+
+.home-login form input {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 14px;
+    border: 1px solid #e0e7e2;
+    border-radius: 10px;
+    background: #f8faf9;
+    font-size: 14px;
+    outline: none;
+    transition: 0.2s;
+}
+
+.home-login form input:focus {
+    border-color: #078b62;
+    box-shadow: 0 0 0 3px rgba(7, 139, 98, 0.10);
+}
+
+.home-login form button {
+    width: 100%;
+    padding: 15px;
+    margin-top: 25px;
+    border: none;
+    border-radius: 10px;
+    background: #078b62;
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.home-login form button:hover {
+    background: #066d4e;
+}
+
+.home-login-note {
+    margin-top: 25px;
+    padding: 15px;
+    background: #f5f8f6;
+    border: 1px solid #e8eee9;
+    border-radius: 10px;
+    color: #68766e;
+    font-size: 12px;
+    line-height: 1.7;
+}
+
+.home-login-note strong {
+    color: #26734f;
+}
+
+/* RESPONSIVE DESIGN */
+
+@media (max-width: 768px) {
+    .home-page {
+        grid-template-columns: 1fr;
+        margin: 15px auto;
+        width: calc(100% - 30px);
+    }
+
+    .home-info {
+        padding: 30px 25px;
+    }
+
+    .home-brand {
+        margin-bottom: 30px;
+    }
+
+    .home-brand img {
+        width: 65px;
+        height: 65px;
+    }
+
+    .home-info h1 {
+        font-size: 30px;
+    }
+
+    .home-login {
+        padding: 35px 25px;
+    }
+}

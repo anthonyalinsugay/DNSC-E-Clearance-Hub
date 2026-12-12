@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calendar | DNSC E-Clearance</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/eclearance.css') }}">
+</head>
+
+<body>
+
+<div class="ec-layout">
+
+    <!-- SIDEBAR -->
+    <aside class="ec-sidebar">
+
+        <div class="ec-brand">
+            <h2>DNSC e-Clearance</h2>
+            <p>E-Clearance Staff Portal</p>
+        </div>
+
+        <nav class="ec-nav">
+
+            <p class="ec-menu-label">MAIN MENU</p>
+
+            <a href="{{ url_for('pages.dashboard') }}" class="active">
+                Dashboard
+            </a>
+
+            <a href="{{ url_for('pages.verify_student') }}">
+                Verify Student
+            </a>
+
+            <a href="{{ url_for('pages.clearance_period') }}">
+                Clearance Period
+            </a>
+
+            <a href="{{ url_for('pages.eclearance_calendar') }}">
+                Calendar
+            </a>
+
+            <p class="ec-menu-label">SYSTEM MANAGEMENT</p>
+
+            <a href="{{ url_for('pages.eclearance_api_monitoring') }}">
+                API Monitoring
+            </a>
+
+            <a href="{{ url_for('pages.eclearance_activity_logs') }}">
+                Activity Logs
+            </a>
+
+            <a href="{{ url_for('pages.eclearance_reports') }}">
+                Reports
+            </a>
+
+        </nav>
+
+        <div class="ec-logout">
+            <a href="{{ url_for('auth.logout') }}">Logout</a>
+        </div>
+
+    </aside>
+
+
+    <!-- MAIN CONTENT -->
+    <main class="ec-main">
+
+        <header class="ec-topbar">
+            <span>E-Clearance Staff</span>
+        </header>
+
+        <div class="ec-content">
+
+            <h1 class="ec-page-title">Calendar</h1>
+
+            <!-- MONTH NAVIGATION -->
+            <section class="ec-card ec-calendar-header">
+
+                <a class="ec-btn"
+                   href="{{ url_for('pages.eclearance_calendar',
+                                    year=year if month > 1 else year - 1,
+                                    month=month - 1 if month > 1 else 12) }}">
+                    Previous
+                </a>
+
+                <h2>{{ month_name }} {{ year }}</h2>
+
+                <a class="ec-btn"
+                   href="{{ url_for('pages.eclearance_calendar',
+                                    year=year if month < 12 else year + 1,
+                                    month=month + 1 if month < 12 else 1) }}">
+                    Next
+                </a>
+
+            </section>
+
+
+            <!-- CALENDAR GRID -->
+            <section class="ec-card">
+
+                <div class="ec-calendar-grid">
+
+                    {% for day_name in
+                        ["Monday", "Tuesday", "Wednesday", "Thursday",
+                         "Friday", "Saturday", "Sunday"] %}
+
+                        <div class="ec-calendar-day-name">
+                            {{ day_name }}
+                        </div>
+
+                    {% endfor %}
+
+
+                    {% for week in month_calendar %}
+                        {% for day in week %}
+
+                            {% if day == 0 %}
+
+                                <div class="ec-calendar-cell empty"></div>
+
+                            {% else %}
+
+                                {% set current_date = today.replace(
+                                    year=year,
+                                    month=month,
+                                    day=day
+                                ) %}
+
+                                {% set holiday = namespace(found=false, name="") %}
+
+                                {% for item in holidays %}
+                                    {% if item.get("date") == current_date.isoformat() %}
+                                        {% set holiday.found = true %}
+                                        {% set holiday.name = item.get("localName") or item.get("name") %}
+                                    {% endif %}
+                                {% endfor %}
+
+                                {% set period_start = namespace(found=false) %}
+                                {% set period_deadline = namespace(found=false) %}
+
+                                {% for period in periods %}
+                                    {% if period.start_date == current_date %}
+                                        {% set period_start.found = true %}
+                                    {% endif %}
+
+                                    {% if period.deadline == current_date %}
+                                        {% set period_deadline.found = true %}
+                                    {% endif %}
+                                {% endfor %}
+
+                                <div class="ec-calendar-cell
+                                    {% if current_date == today %}today{% endif %}
+                                    {% if holiday.found %}holiday{% endif %}
+                                    {% if period_start.found %}period-start{% endif %}
+                                    {% if period_deadline.found %}period-deadline{% endif %}">
+
+                                    <strong>{{ day }}</strong>
+
+                                    {% if holiday.found %}
+                                        <small class="calendar-event holiday-text">
+                                            {{ holiday.name }}
+                                        </small>
+                                    {% endif %}
+
+                                    {% if period_start.found %}
+                                        <small class="calendar-event start-text">
+                                            Period Start
+                                        </small>
+                                    {% endif %}
+
+                                    {% if period_deadline.found %}
+                                        <small class="calendar-event deadline-text">
+                                            Deadline
+                                        </small>
+                                    {% endif %}
+
+                                </div>
+
+                            {% endif %}
+
+                        {% endfor %}
+                    {% endfor %}
+
+                </div>
+
+            </section>
+
+
+            <!-- LEGEND -->
+            <section class="ec-card">
+
+                <h2 class="ec-section-title">Calendar Legend</h2>
+
+                <div class="ec-calendar-legend">
+                    <span><i class="legend-box today-box"></i> Today</span>
+                    <span><i class="legend-box holiday-box"></i> Philippine Holiday</span>
+                    <span><i class="legend-box start-box"></i> Period Start</span>
+                    <span><i class="legend-box deadline-box"></i> Deadline</span>
+                </div>
+
+            </section>
+
+
+            <!-- CLEARANCE PERIOD LIST -->
+            <section class="ec-card">
+
+                <h2 class="ec-section-title">Clearance Period Records</h2>
+
+                {% if periods %}
+
+                    <div class="ec-table-wrapper">
+
+                        <table class="ec-table">
+                            <thead>
+                                <tr>
+                                    <th>Period Name</th>
+                                    <th>Start Date</th>
+                                    <th>Deadline</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+                                {% for period in periods %}
+                                    <tr>
+                                        <td>{{ period.period_name }}</td>
+                                        <td>{{ period.start_date.strftime('%B %d, %Y') }}</td>
+                                        <td>{{ period.deadline.strftime('%B %d, %Y') }}</td>
+                                        <td>
+                                            {% if period.is_active %}
+                                                <span class="ec-status-cleared">ACTIVE</span>
+                                            {% else %}
+                                                INACTIVE
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+
+                    </div>
+
+                {% else %}
+
+                    <p class="ec-card-description">
+                        No clearance periods have been created yet.
+                    </p>
+
+                {% endif %}
+
+            </section>
+
+        </div>
+
+    </main>
+
+</div>
+
+</body>
+</html>

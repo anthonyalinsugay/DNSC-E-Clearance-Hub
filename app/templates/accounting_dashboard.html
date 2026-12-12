@@ -1,0 +1,459 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<link rel="stylesheet" href="{{ url_for('static', filename='css/accounting.css') }}">
+
+<div class="accounting-dashboard">
+
+    <!-- SIDEBAR -->
+    <aside class="accounting-sidebar">
+
+        <div class="accounting-brand">
+            <div class="accounting-brand-icon">A</div>
+
+            <div>
+                <strong>DNSC Accounting Portal</strong>
+                <small>Accounting Staff Dashboard</small>
+            </div>
+        </div>
+
+        <p class="accounting-nav-label">MENU</p>
+
+        <nav class="accounting-nav">
+            <a href="#accountingDashboard" class="active">Dashboard</a>
+            <a href="#accountingRecords">Clearance Records</a>
+        </nav>
+
+        <div class="accounting-sidebar-footer">
+            <span class="accounting-sidebar-dot"></span>
+            Accounting Staff
+        </div>
+
+    </aside>
+
+
+    <!-- MAIN CONTENT -->
+    <main class="accounting-main" id="accountingDashboard">
+
+        <!-- DASHBOARD HEADING -->
+        <header class="accounting-header">
+
+            <div>
+                <p class="accounting-eyebrow">ACCOUNTING MANAGEMENT</p>
+                <h1>Accounting Dashboard</h1>
+
+                <p class="accounting-header-description">
+                    Manage student accounting clearance records.
+                </p>
+            </div>
+
+            <div class="accounting-header-label">
+                <span class="accounting-header-dot"></span>
+                Staff Workspace
+            </div>
+
+        </header>
+
+
+        <!-- ACCOUNTING RECORDS -->
+        <section class="accounting-records" id="accountingRecords">
+
+            <div class="accounting-section-heading">
+
+                <div>
+                    <p class="accounting-eyebrow">STUDENT MANAGEMENT</p>
+                    <h2>Accounting Clearance Records</h2>
+
+                    <p>
+                        Search for a student and update their Accounting clearance status.
+                    </p>
+                </div>
+
+                <span class="accounting-record-label">
+                    Student Records
+                </span>
+
+            </div>
+
+
+            <!-- STUDENT SEARCH -->
+            <div class="accounting-search-wrapper">
+
+                <span class="accounting-search-icon">⌕</span>
+
+                <input
+                    type="text"
+                    id="accountingSearch"
+                    placeholder="Search by Student ID, name, or program..."
+                    oninput="searchAccountingStudents()"
+                >
+
+            </div>
+
+
+            <!-- ACCOUNTING TABLE -->
+            <div class="accounting-table-wrapper">
+
+                <table class="accounting-table">
+
+                    <thead>
+                        <tr>
+                            <th>Student ID</th>
+                            <th>Student Name</th>
+                            <th>Program</th>
+                            <th>Status</th>
+                            <th>Reason / Remarks</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+
+                    <tbody
+                        id="accountingStudentTable"
+                        data-update-url="{{ url_for('api.update_clearance', student_id='STUDENT_ID_PLACEHOLDER', office='accounting') }}"
+                    >
+                        <tr>
+                            <td colspan="6" class="accounting-loading">
+                                Loading student records...
+                            </td>
+                        </tr>
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </section>
+
+    </main>
+
+</div>
+
+
+<script>
+
+/* =========================================
+   LOAD ACCOUNTING STUDENTS
+========================================= */
+
+document.addEventListener("DOMContentLoaded", loadAccountingStudents);
+
+
+async function loadAccountingStudents() {
+
+    const table = document.getElementById("accountingStudentTable");
+
+    try {
+
+        const response = await fetch("/api/students");
+
+        if (!response.ok) {
+            throw new Error("Failed to load student records.");
+        }
+
+        const students = await response.json();
+
+        table.replaceChildren();
+
+        if (students.length === 0) {
+
+            const row = document.createElement("tr");
+            const cell = document.createElement("td");
+
+            cell.colSpan = 6;
+            cell.className = "accounting-loading";
+            cell.textContent = "No students found.";
+
+            row.appendChild(cell);
+            table.appendChild(row);
+
+            return;
+        }
+
+
+        /* DISPLAY STUDENT RECORDS */
+        students.forEach(student => {
+
+            const record = (student.clearances || [])
+                .find(item => item.office === "accounting");
+
+            const status = record ? record.status : "PENDING";
+            const reason = record ? record.reason || "" : "";
+
+            const row = document.createElement("tr");
+
+            row.className = "accounting-student-row";
+
+            // Searchable information
+            row.dataset.search = [
+                student.student_id,
+                student.full_name,
+                student.program,
+                student.year_level,
+                status,
+                reason
+            ].join(" ").toLowerCase();
+
+
+            /* STUDENT ID */
+            const idCell = document.createElement("td");
+
+            idCell.className = "accounting-student-id";
+            idCell.textContent = student.student_id;
+
+
+            /* STUDENT NAME */
+            const nameCell = document.createElement("td");
+
+            nameCell.className = "accounting-student-name";
+            nameCell.textContent = student.full_name;
+
+
+            /* PROGRAM */
+            const programCell = document.createElement("td");
+
+            programCell.className = "accounting-program";
+            programCell.textContent = student.program;
+
+
+            /* STATUS */
+            const statusCell = document.createElement("td");
+
+            const badge = document.createElement("span");
+
+            badge.className =
+                "accounting-status-badge accounting-status-" +
+                status.toLowerCase();
+
+            badge.textContent = status;
+
+            statusCell.appendChild(badge);
+
+
+            /* REASON */
+            const reasonCell = document.createElement("td");
+
+            const reasonInput = document.createElement("input");
+
+            reasonInput.type = "text";
+            reasonInput.className = "accounting-reason";
+            reasonInput.maxLength = 255;
+            reasonInput.placeholder = "Enter reason if on HOLD";
+            reasonInput.value = reason;
+
+            reasonCell.appendChild(reasonInput);
+
+
+            /* ACTION */
+            const actionCell = document.createElement("td");
+
+            actionCell.className = "accounting-action-cell";
+
+            const statusSelect = document.createElement("select");
+
+            statusSelect.className = "accounting-status-select";
+
+            ["CLEARED", "HOLD"].forEach(value => {
+
+                const option = document.createElement("option");
+
+                option.value = value;
+                option.textContent = value;
+
+                statusSelect.appendChild(option);
+
+            });
+
+            statusSelect.value =
+                status === "CLEARED" ? "CLEARED" : "HOLD";
+
+
+            const saveButton = document.createElement("button");
+
+            saveButton.type = "button";
+            saveButton.className = "accounting-save-button";
+            saveButton.textContent = "Save";
+
+            saveButton.addEventListener("click", function () {
+
+                saveAccountingClearance(
+                    saveButton,
+                    student.student_id
+                );
+
+            });
+
+
+            const message = document.createElement("p");
+
+            message.className = "accounting-save-message";
+
+
+            actionCell.appendChild(statusSelect);
+            actionCell.appendChild(saveButton);
+            actionCell.appendChild(message);
+
+
+            /* ADD CELLS TO ROW */
+            row.appendChild(idCell);
+            row.appendChild(nameCell);
+            row.appendChild(programCell);
+            row.appendChild(statusCell);
+            row.appendChild(reasonCell);
+            row.appendChild(actionCell);
+
+            table.appendChild(row);
+
+        });
+
+    } catch (error) {
+
+        console.error("Accounting dashboard API error:", error);
+
+        table.innerHTML = `
+            <tr>
+                <td colspan="6" class="accounting-error">
+                    Unable to load student records.
+                </td>
+            </tr>
+        `;
+
+    }
+
+}
+
+
+/* =========================================
+   SEARCH ACCOUNTING STUDENTS
+========================================= */
+
+function searchAccountingStudents() {
+
+    const search = document
+        .getElementById("accountingSearch")
+        .value
+        .toLowerCase()
+        .trim();
+
+    document.querySelectorAll(".accounting-student-row").forEach(row => {
+
+        const searchableText = row.dataset.search || "";
+
+        row.style.display =
+            searchableText.includes(search) ? "" : "none";
+
+    });
+
+}
+
+
+/* =========================================
+   SAVE ACCOUNTING CLEARANCE
+========================================= */
+
+async function saveAccountingClearance(button, studentId) {
+
+    const row = button.closest("tr");
+
+    const status = row.querySelector(
+        ".accounting-status-select"
+    ).value;
+
+    const reason = row.querySelector(
+        ".accounting-reason"
+    ).value.trim();
+
+    const message = row.querySelector(
+        ".accounting-save-message"
+    );
+
+    if (status === "HOLD" && !reason) {
+
+        message.textContent = "Please enter a reason for HOLD.";
+        message.className =
+            "accounting-save-message error-message";
+
+        return;
+    }
+
+    const table = document.getElementById(
+        "accountingStudentTable"
+    );
+
+    const url = table.dataset.updateUrl.replace(
+        "STUDENT_ID_PLACEHOLDER",
+        encodeURIComponent(studentId)
+    );
+
+    button.disabled = true;
+
+    message.textContent = "Saving...";
+    message.className = "accounting-save-message";
+
+    try {
+
+        const response = await fetch(url, {
+
+            method: "POST",
+
+            headers: {
+                "Content-Type": "application/json"
+            },
+
+            body: JSON.stringify({
+                status: status,
+                reason: reason
+            })
+
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+
+            throw new Error(
+                result.error || "Unable to update clearance."
+            );
+
+        }
+
+        const badge = row.querySelector(
+            ".accounting-status-badge"
+        );
+
+        badge.textContent = result.status;
+
+        badge.className =
+            "accounting-status-badge accounting-status-" +
+            result.status.toLowerCase();
+
+        // Update searchable text after saving
+        row.dataset.search = [
+            row.cells[0].textContent,
+            row.cells[1].textContent,
+            row.cells[2].textContent,
+            result.status,
+            reason
+        ].join(" ").toLowerCase();
+
+        message.textContent = "Successfully updated!";
+        message.className =
+            "accounting-save-message success-message";
+
+    } catch (error) {
+
+        message.textContent = error.message;
+        message.className =
+            "accounting-save-message error-message";
+
+    } finally {
+
+        button.disabled = false;
+
+    }
+
+}
+
+</script>
+
+{% endblock %}

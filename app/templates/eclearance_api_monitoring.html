@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>API Monitoring | DNSC</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/eclearance.css') }}">
+</head>
+
+<body>
+<div class="ec-layout">
+
+    <aside class="ec-sidebar">
+        <div class="ec-brand">
+            <h2>DNSC e-Clearance</h2>
+            <p>E-Clearance Staff Portal</p>
+        </div>
+
+        <nav class="ec-nav">
+
+            <p class="ec-menu-label">MAIN MENU</p>
+
+            <a href="{{ url_for('pages.dashboard') }}">
+                Dashboard
+            </a>
+
+            <a href="{{ url_for('pages.verify_student') }}">
+                Verify Student
+            </a>
+
+            <a href="{{ url_for('pages.clearance_period') }}">
+                Clearance Period
+            </a>
+
+            <a href="{{ url_for('pages.eclearance_calendar') }}">
+                Calendar
+            </a>
+
+            <p class="ec-menu-label">SYSTEM MANAGEMENT</p>
+
+            <a href="{{ url_for('pages.eclearance_api_monitoring') }}" class="active">
+                API Monitoring
+            </a>
+
+            <a href="{{ url_for('pages.eclearance_activity_logs') }}">
+                Activity Logs
+            </a>
+
+            <a href="{{ url_for('pages.eclearance_reports') }}">
+                Reports
+            </a>
+
+        </nav>
+
+        <div class="ec-logout">
+            <a href="{{ url_for('auth.logout') }}">Logout</a>
+        </div>
+    </aside>
+
+    <main class="ec-main">
+
+        <header class="ec-topbar">
+            <span>E-Clearance Staff</span>
+        </header>
+
+        <div class="ec-content">
+
+            <h1 class="ec-page-title">API Monitoring</h1>
+
+            <p class="ec-page-subtitle">
+                Monitor the health and access status of the DNSC
+                E-Clearance Hub APIs.
+            </p>
+
+            <!-- API HEALTH OVERVIEW -->
+            <section class="ec-card">
+
+                <h2 class="ec-section-title">
+                    API Health Overview
+                </h2>
+
+                <div class="api-health-grid">
+
+                    {% for health in health_checks %}
+                    <div class="api-health-card">
+
+                        <h3>{{ health.name }}</h3>
+
+                        {% if health.status == "Online" %}
+                            <span class="api-status api-online">
+                                ● Online
+                            </span>
+                        {% else %}
+                            <span class="api-status api-offline">
+                                ● Unavailable
+                            </span>
+                        {% endif %}
+
+                        <p>
+                            Status Code:
+                            <strong>
+                                {% if health.status_code is not none %}
+                                    {{ health.status_code }}
+                                {% else %}
+                                    No Response
+                                {% endif %}
+                            </strong>
+                        </p>
+
+                    </div>
+                    {% endfor %}
+
+                </div>
+
+            </section>
+
+            <!-- ENDPOINT MONITORING -->
+            <section class="ec-card">
+
+                <h2 class="ec-section-title">
+                    API Endpoint Access Monitoring
+                </h2>
+
+                <p class="api-monitoring-description">
+                    Displays the response received when testing endpoints
+                    using the E-Clearance Staff account. Some endpoints
+                    require additional parameters or manual testing.
+                    Restricted access indicates a permission limitation,
+                    not necessarily an API failure.
+                </p>
+
+                <div class="ec-table-container">
+
+                    <table class="ec-table">
+
+                        <thead>
+                            <tr>
+                                <th>Endpoint</th>
+                                <th>Method</th>
+                                <th>Status Code</th>
+                                <th>Result</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+
+                            {% for api in api_routes %}
+                            <tr>
+
+                                <td>{{ api.endpoint }}</td>
+
+                                <td>{{ api.method }}</td>
+
+                                <td>
+                                    {% if api.status_code is not none %}
+                                        {{ api.status_code }}
+                                    {% else %}
+                                        —
+                                    {% endif %}
+                                </td>
+
+                                <td>
+
+                                    {% if api.status_label == "Operational" %}
+
+                                        <span class="api-status api-online">
+                                            Operational
+                                        </span>
+
+                                    {% elif api.status_label == "Access Restricted" %}
+
+                                        <span class="api-status api-warning">
+                                            Access Restricted
+                                        </span>
+
+                                    {% elif api.status_label == "Server Error" %}
+
+                                        <span class="api-status api-offline">
+                                            Server Error
+                                        </span>
+
+                                    {% elif api.status_label == "Not Found" %}
+
+                                        <span class="api-status api-offline">
+                                            Not Found
+                                        </span>
+
+                                    {% elif api.status_label == "Client Error" %}
+
+                                        <span class="api-status api-warning">
+                                            Client Error
+                                        </span>
+
+                                    {% elif api.status_label == "Requires Parameters" %}
+
+                                        <span class="api-status api-neutral">
+                                            Requires Parameters
+                                        </span>
+
+                                    {% elif api.status_label == "Manual Test Required" %}
+
+                                        <span class="api-status api-warning">
+                                            Manual Test Required
+                                        </span>
+
+                                    {% elif api.status_label == "Check Failed" %}
+
+                                        <span class="api-status api-offline">
+                                            Check Failed
+                                        </span>
+
+                                    {% else %}
+
+                                        <span class="api-status api-neutral">
+                                            {{ api.status_label }}
+                                        </span>
+
+                                    {% endif %}
+
+                                </td>
+
+                            </tr>
+
+                            {% else %}
+                            <tr>
+                                <td colspan="4">
+                                    No API endpoints found.
+                                </td>
+                            </tr>
+                            {% endfor %}
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </section>
+
+            <!-- STATUS LEGEND -->
+            <section class="ec-card">
+
+                <h2 class="ec-section-title">
+                    Status Guide
+                </h2>
+
+                <div class="api-monitoring-description">
+
+                    <p><strong>Operational:</strong> Endpoint successfully responded to the test request.</p>
+
+                    <p><strong>Access Restricted:</strong> Access denied because of authentication or role permissions.</p>
+
+                    <p><strong>Requires Parameters:</strong> Endpoint needs a student ID, token, or other URL parameter.</p>
+
+                    <p><strong>Manual Test Required:</strong> Endpoint requires a POST request or additional input.</p>
+
+                    <p><strong>Server Error:</strong> Endpoint returned a server-side error.</p>
+
+                    <p><strong>Not Found:</strong> Requested endpoint returned a 404 response.</p>
+
+                </div>
+
+            </section>
+
+        </div>
+    </main>
+</div>
+</body>
+</html>

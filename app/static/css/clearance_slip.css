@@ -1,0 +1,209 @@
+* {
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background: #f3f6fa;
+    padding: 30px 20px;
+    margin: 0;
+    color: #17324d;
+}
+
+.slip {
+    background: #ffffff;
+    max-width: 850px;
+    margin: 20px auto;
+    padding: 35px;
+    border-radius: 15px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+}
+
+.slip-header {
+    text-align: center;
+    margin-bottom: 25px;
+}
+
+.slip-header h1 {
+    margin: 0 0 8px;
+    font-size: 30px;
+}
+
+.subtitle {
+    color: #66788a;
+    margin: 0;
+}
+
+/* Two-column layout */
+.slip-content {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 260px;
+    gap: 25px;
+    align-items: center;
+}
+
+.slip-details {
+    min-width: 0;
+}
+
+.student-info {
+    line-height: 1.9;
+    margin-bottom: 25px;
+    text-align: left;
+    background: #f7f9fc;
+    padding: 18px;
+    border-radius: 8px;
+    overflow-wrap: anywhere;
+}
+
+.status-section {
+    margin: 20px 0;
+    text-align: left;
+}
+
+.status-section h3 {
+    margin-bottom: 15px;
+}
+
+.status-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px;
+    margin-bottom: 8px;
+    background: #f7f9fc;
+    border-radius: 6px;
+}
+
+.status {
+    font-weight: bold;
+}
+
+.cleared {
+    color: #16803c;
+}
+
+.hold {
+    color: #c0392b;
+}
+
+.pending {
+    color: #b7791f;
+}
+
+.overall {
+    margin-top: 20px;
+    padding: 15px;
+    border-radius: 8px;
+    background: #f7f9fc;
+    font-size: 17px;
+    text-align: center;
+}
+
+/* QR section */
+.qr-section {
+    text-align: center;
+    padding: 15px;
+    background: #ffffff;
+}
+
+.qr-code img {
+    display: block;
+    width: 230px;
+    max-width: 100%;
+    height: auto;
+    margin: 0 auto 15px;
+}
+
+.qr-unavailable {
+    background: #f7f9fc;
+    border: 1px dashed #cbd5e1;
+    padding: 50px 15px;
+    border-radius: 8px;
+    color: #66788a;
+    font-weight: 600;
+}
+
+.notice {
+    color: #66788a;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.slip-actions {
+    text-align: center;
+    margin-top: 25px;
+}
+
+.slip-actions button {
+    background: #123456;
+    color: #ffffff;
+    border: none;
+    padding: 13px 25px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 16px;
+}
+
+.slip-actions button:hover {
+    background: #1c4b70;
+}
+
+/* Responsive layout */
+@media (max-width: 650px) {
+    .slip {
+        padding: 22px;
+    }
+
+    .slip-content {
+        grid-template-columns: 1fr;
+    }
+
+    .qr-section {
+        border-top: 1px solid #e5e7eb;
+        padding-top: 25px;
+    }
+
+    .slip-header h1 {
+        font-size: 24px;
+    }
+}
+
+/* Printing */
+@media print {
+    body {
+        background: #ffffff;
+        padding: 0;
+    }
+
+    .slip {
+        max-width: 100%;
+        margin: 0;
+        padding: 20px;
+        box-shadow: none;
+        border: 1px solid #dddddd;
+    }
+
+    .slip-actions {
+        display: none;
+    }
+
+    .slip-content {
+        grid-template-columns: minmax(0, 1fr) 250px;
+    }
+}
+
+/* Remove the inner card appearance when displayed in the modal */
+body {
+    background: #ffffff;
+    padding: 0;
+}
+
+.slip {
+    max-width: 100%;
+    min-height: 100%;
+    margin: 0;
+    padding: 35px;
+    border-radius: 0;
+    box-shadow: none;
+}

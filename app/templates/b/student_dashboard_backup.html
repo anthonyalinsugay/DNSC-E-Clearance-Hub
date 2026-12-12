@@ -1,0 +1,492 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<style>
+    .student-layout {
+        display: grid;
+        grid-template-columns: 300px 1fr;
+        gap: 25px;
+        margin-top: 20px;
+    }
+
+    .profile-card,
+    .details-card,
+    .panel {
+        background: white;
+        padding: 25px;
+        border-radius: 15px;
+        box-shadow: 0 3px 12px rgba(0,0,0,0.06);
+    }
+
+    .profile-card {
+        text-align: center;
+    }
+
+    .avatar {
+        width: 150px;
+        height: 150px;
+        border-radius: 50%;
+        object-fit: cover;
+        background: #ddd;
+        border: 5px solid white;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.12);
+    }
+
+    .profile-button {
+        display: inline-block;
+        padding: 11px 18px;
+        border: none;
+        border-radius: 8px;
+        background: #147653;
+        color: white;
+        cursor: pointer;
+        text-decoration: none;
+        margin-top: 10px;
+    }
+
+    .profile-button:hover {
+        background: #105e41;
+    }
+
+    .info-item {
+        padding: 12px 0;
+        border-bottom: 1px solid #eee;
+    }
+
+    .status-item {
+        padding: 15px;
+        margin: 10px 0;
+        background: #f5f7fa;
+        border-radius: 8px;
+    }
+
+    .status-badge {
+        display: inline-block;
+        padding: 6px 13px;
+        border-radius: 20px;
+        font-size: 13px;
+        font-weight: bold;
+    }
+
+    .status-cleared {
+        background: #dcfce7;
+        color: #166534;
+    }
+
+    .status-hold {
+        background: #fee2e2;
+        color: #991b1b;
+    }
+
+    .status-pending {
+        background: #fef3c7;
+        color: #92400e;
+    }
+
+    .qr-notice {
+        padding: 18px;
+        margin-top: 15px;
+        background: #f5f7fa;
+        border-radius: 10px;
+        line-height: 1.6;
+    }
+
+    /* Edit Profile Modal */
+
+    .qr-modal {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(0,0,0,0.65);
+        z-index: 9999;
+        justify-content: center;
+        align-items: center;
+        padding: 20px;
+        box-sizing: border-box;
+    }
+
+    .qr-modal-content {
+        position: relative;
+        background: white;
+        padding: 35px;
+        border-radius: 20px;
+        width: 100%;
+        max-width: 550px;
+        max-height: 90vh;
+        overflow-y: auto;
+        text-align: center;
+        box-sizing: border-box;
+        margin: auto;
+    }
+
+    .close-button {
+        position: absolute;
+        top: 12px;
+        right: 18px;
+        border: none;
+        background: none;
+        font-size: 27px;
+        cursor: pointer;
+    }
+
+    .profile-preview-box {
+        width: 100%;
+        height: 190px;
+        margin: 0 auto 25px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #f3f6f8;
+        border-radius: 15px;
+        box-sizing: border-box;
+    }
+
+    #editProfilePreview {
+        display: block;
+        width: 150px;
+        height: 150px;
+        border-radius: 50%;
+        object-fit: cover;
+        border: 5px solid white;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    }
+
+    #profileModal form {
+        width: 100%;
+    }
+
+    #profileModal label {
+        display: block;
+        text-align: center;
+        margin: 18px 0 10px;
+    }
+
+    #profileModal input[type="text"],
+    #profileModal input[type="email"],
+    #profileModal input[type="file"] {
+        display: block;
+        width: 100%;
+        padding: 12px;
+        margin-bottom: 15px;
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        box-sizing: border-box;
+    }
+
+    #profileModal input[readonly] {
+        background: #f8fafc;
+        cursor: default;
+    }
+
+    /* Responsive Layout */
+
+    @media (max-width: 700px) {
+        .student-layout {
+            grid-template-columns: 1fr;
+        }
+
+        .qr-modal-content {
+            padding: 25px 20px;
+        }
+    }
+</style>
+
+<h1>Student Dashboard</h1>
+
+<div class="student-layout">
+
+    <!-- STUDENT PROFILE -->
+
+    <section class="profile-card">
+
+        {% if current_user.profile_picture %}
+            <img
+                src="{{ url_for('static', filename='uploads/profile_pictures/' ~ current_user.profile_picture) }}"
+                class="avatar"
+                alt="Student Profile Picture"
+            >
+        {% else %}
+            <img
+                src="{{ url_for('static', filename='default-avatar.svg') }}"
+                class="avatar"
+                alt="Default Profile Picture"
+            >
+        {% endif %}
+
+        <h2>{{ student.full_name }}</h2>
+
+        <button
+            type="button"
+            class="profile-button"
+            onclick="openProfile()"
+        >
+            Edit Profile
+        </button>
+
+    </section>
+
+
+    <!-- STUDENT INFORMATION -->
+
+    <section class="details-card">
+
+        <h2>Personal Information</h2>
+
+        <div class="info-item">
+            <strong>Student ID</strong><br>
+            {{ student.student_id }}
+        </div>
+
+        <div class="info-item">
+            <strong>Program</strong><br>
+            {{ student.program }}
+        </div>
+
+        <div class="info-item">
+            <strong>Year Level</strong><br>
+            {{ student.year_level }}
+        </div>
+
+        <div class="info-item">
+            <strong>Email Address</strong><br>
+            {{ student.email or "Not available" }}
+        </div>
+
+        <div class="info-item">
+            <strong>Registrar Status</strong><br>
+            {{ student.registrar_status }}
+        </div>
+
+
+        <!-- CLEARANCE STATUS -->
+
+        <h2>Clearance Status</h2>
+
+        <div class="status-item">
+            <strong>Library</strong><br>
+
+            <span class="status-badge status-{{ offices.library|lower }}">
+                {{ offices.library }}
+            </span>
+        </div>
+
+        <div class="status-item">
+            <strong>Accounting</strong><br>
+
+            <span class="status-badge status-{{ offices.accounting|lower }}">
+                {{ offices.accounting }}
+            </span>
+        </div>
+
+        <div class="status-item">
+            <strong>Overall Clearance</strong><br>
+
+            <span class="status-badge status-{{ overall_status|lower }}">
+                {{ overall_status }}
+            </span>
+        </div>
+
+
+        <!-- OFFICE REMARKS -->
+
+        {% for r in records %}
+
+            {% if r.reason %}
+
+                <div class="status-item">
+                    <strong>{{ r.office|title }} Remarks</strong><br>
+                    {{ r.reason }}
+                </div>
+
+            {% endif %}
+
+        {% endfor %}
+
+
+        <!-- QR CLEARANCE SLIP -->
+
+        <h2>My QR Clearance Slip</h2>
+
+        {% if overall_status == "CLEARED" %}
+
+            <div class="qr-notice">
+
+                <strong>Your clearance is complete!</strong>
+
+                <p>
+                    Both Library and Accounting have marked
+                    your clearance as CLEARED.
+                </p>
+
+                <p>
+                    You can now view and print your QR Clearance Slip.
+                </p>
+
+                <a
+                    href="{{ url_for('api.print_student_qr') }}"
+                    class="profile-button"
+                >
+                    View QR Clearance Slip
+                </a>
+
+            </div>
+
+        {% else %}
+
+            <div class="qr-notice">
+
+                <strong>QR Clearance Slip Unavailable</strong>
+
+                <p>
+                    Your clearance is not yet complete.
+                    Both Library and Accounting must be marked
+                    CLEARED before your QR Clearance Slip
+                    becomes available.
+                </p>
+
+                <p>
+                    Please check your office clearance statuses above.
+                </p>
+
+            </div>
+
+        {% endif %}
+
+    </section>
+
+</div>
+
+
+<!-- EDIT PROFILE POPUP -->
+
+<div class="qr-modal" id="profileModal">
+
+    <div class="qr-modal-content">
+
+        <button
+            type="button"
+            class="close-button"
+            onclick="closeProfile()"
+        >
+            &times;
+        </button>
+
+        <h2>Edit Profile</h2>
+
+        {% if "," in student.full_name %}
+            {% set name_parts = student.full_name.split(",", 1) %}
+            {% set display_name = name_parts[1].strip() ~ " " ~ name_parts[0].strip() %}
+        {% else %}
+            {% set display_name = student.full_name %}
+        {% endif %}
+
+        <form
+            action="{{ url_for('pages.upload_profile_picture') }}"
+            method="POST"
+            enctype="multipart/form-data"
+        >
+
+            <div class="profile-preview-box">
+
+                {% if current_user.profile_picture %}
+                    <img
+                        id="editProfilePreview"
+                        src="{{ url_for('static', filename='uploads/profile_pictures/' ~ current_user.profile_picture) }}"
+                        alt="Profile Picture"
+                    >
+                {% else %}
+                    <img
+                        id="editProfilePreview"
+                        src="{{ url_for('static', filename='default-avatar.svg') }}"
+                        alt="Default Profile Picture"
+                    >
+                {% endif %}
+
+            </div>
+
+            <label>Full Name</label>
+
+            <input
+                type="text"
+                value="{{ display_name }}"
+                readonly
+            >
+
+            <label>Email Address</label>
+
+            <input
+                type="email"
+                value="{{ student.email or '' }}"
+                readonly
+            >
+
+            <label>Change Profile Picture</label>
+
+            <input
+                type="file"
+                id="profilePictureInput"
+                name="profile_picture"
+                accept=".jpg,.jpeg,.png"
+                required
+            >
+
+            <button type="submit" class="profile-button">
+                Save Changes
+            </button>
+
+            <button
+                type="button"
+                class="profile-button"
+                onclick="closeProfile()"
+            >
+                Cancel
+            </button>
+
+        </form>
+
+    </div>
+
+</div>
+
+
+<script>
+
+    function openProfile() {
+        document.getElementById("profileModal").style.display = "flex";
+    }
+
+    function closeProfile() {
+        document.getElementById("profileModal").style.display = "none";
+    }
+
+    // Close the profile popup when clicking outside it.
+
+    document.getElementById("profileModal").addEventListener(
+        "click",
+        function(event) {
+            if (event.target === this) {
+                closeProfile();
+            }
+        }
+    );
+
+    // Preview the selected profile picture.
+
+    document.getElementById("profilePictureInput").addEventListener(
+        "change",
+        function(event) {
+
+            const file = event.target.files[0];
+
+            if (file) {
+                const preview = document.getElementById("editProfilePreview");
+                preview.src = URL.createObjectURL(file);
+            }
+
+        }
+    );
+
+</script>
+
+{% endblock %}

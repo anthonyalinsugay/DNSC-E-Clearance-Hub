@@ -1,0 +1,697 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='css/student_dashboard.css') }}">
+
+<div class="student-dashboard">
+
+    <!-- PAGE HEADING -->
+    <div class="sd-page-heading">
+        <div>
+            <h1>Dashboard Overview</h1>
+            <p>Welcome to your DNSC Student Clearance Portal. Monitor your clearance progress and student information.</p>
+        </div>
+    </div>
+
+    <!-- TEMPORARY PASSWORD REMINDER -->
+    {% if current_user.must_change_password %}
+    <div class="password-modal-overlay">
+        <div class="password-modal">
+            <div class="password-modal-content">
+                <h2>Temporary Password Reminder</h2>
+                <p>
+                    You are currently using your temporary password.
+                    For your account security, please create a new password
+                    before continuing to use the Student Clearance Portal.
+                </p>
+            </div>
+
+            <div class="password-modal-actions">
+                <a href="{{ url_for('auth.change_password') }}">
+                    Change Password
+                </a>
+            </div>
+        </div>
+    </div>
+
+    {% endif %}
+
+    <!-- CLEARANCE PERIOD AND DEADLINE -->
+    <section class="sd-stats">
+
+        <div class="sd-card">
+            <div class="sd-card-label">Active Clearance Period</div>
+            <div class="sd-card-value sd-period-value">
+                {% if active_period %}
+                    {{ active_period.period_name }}
+                {% else %}
+                    No Active Period
+                {% endif %}
+            </div>
+            <div class="sd-card-description">Current published clearance period</div>
+        </div>
+
+        <div class="sd-card">
+            <div class="sd-card-label">Clearance Deadline</div>
+            <div class="sd-card-value">
+                {% if active_period and active_period.deadline %}
+                    {{ active_period.deadline.strftime('%b %d, %Y') }}
+                {% else %}
+                    Not Set
+                {% endif %}
+            </div>
+            <div class="sd-card-description">Official submission deadline</div>
+        </div>
+
+        <div class="sd-card">
+            <div class="sd-card-label">Days Remaining</div>
+            <div class="sd-card-value">
+                {% if days_remaining is not none %}
+                    {% if days_remaining > 0 %}
+                        {{ days_remaining }}
+                    {% elif days_remaining == 0 %}
+                        Today
+                    {% else %}
+                        Passed
+                    {% endif %}
+                {% else %}
+                    --
+                {% endif %}
+            </div>
+            <div class="sd-card-description">Time remaining before the deadline</div>
+        </div>
+
+        <div class="sd-card">
+            <div class="sd-card-label">Registrar Status</div>
+            <div class="sd-card-value" id="registrarStatus">Loading...</div>
+            <div class="sd-card-description">Enrollment status from Registrar</div>
+        </div>
+
+    </section>
+
+    <!-- CLEARANCE STATUS -->
+    <section class="sd-section" id="clearance-status">
+
+        <div class="sd-section-heading">
+            <div>
+                <h2>Clearance Status</h2>
+                <p>Track the clearance status of each office.</p>
+            </div>
+        </div>
+
+        <div class="sd-stats sd-clearance-stats">
+
+            <div class="sd-card">
+                <div class="sd-card-label">Library Clearance</div>
+                <div class="sd-card-value">
+                    <span id="libraryStatus" class="sd-status status-pending">
+                        Loading...
+                    </span>
+                </div>
+                <div class="sd-card-description">Library office verification</div>
+            </div>
+
+            <div class="sd-card">
+                <div class="sd-card-label">Accounting Clearance</div>
+                <div class="sd-card-value">
+                    <span id="accountingStatus" class="sd-status status-pending">
+                        Loading...
+                    </span>
+                </div>
+                <div class="sd-card-description">Accounting office verification</div>
+            </div>
+
+            <div class="sd-card sd-overall-card">
+                <div class="sd-card-label">Overall Clearance</div>
+                <div class="sd-card-value">
+                    <span id="overallStatus" class="sd-status status-pending">
+                        Loading...
+                    </span>
+                </div>
+                <div class="sd-card-description">Combined clearance result</div>
+            </div>
+
+        </div>
+    </section>
+
+    <!-- MAIN CONTENT GRID -->
+    <section class="sd-grid">
+
+        <!-- STUDENT PROFILE -->
+        <div class="sd-card sd-profile-card">
+
+            <h2 class="sd-section-title">Student Profile</h2>
+
+            <div class="sd-profile-content">
+
+                <img
+                    id="studentAvatar"
+                    src="{{ url_for('static', filename='default-avatar.svg') }}"
+                    class="sd-avatar"
+                    alt="Student Profile Picture"
+                >
+
+                <div class="sd-profile-info">
+                    <h3 id="studentName">Loading student information...</h3>
+                    <p id="studentId">Loading Student ID...</p>
+                    <p id="studentProgram">Loading program...</p>
+                    <p id="studentYear">Loading year level...</p>
+
+                    <button
+                        type="button"
+                        class="sd-btn"
+                        onclick="openProfile()"
+                    >
+                        Edit Profile
+                    </button>
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- PERSONAL INFORMATION -->
+        <div class="sd-card">
+
+            <h2 class="sd-section-title">Personal Information</h2>
+
+            <div class="sd-info-list">
+
+                <div class="sd-info-item">
+                    <span>Email Address</span>
+                    <strong id="studentEmail">Loading...</strong>
+                </div>
+
+                <div class="sd-info-item">
+                    <span>Student ID</span>
+
+                    <div class="sd-id-wrapper">
+                        <strong id="studentIdInfo">••••••••</strong>
+
+                        <button
+                            type="button"
+                            class="sd-eye-btn"
+                            id="toggleStudentId"
+                            onclick="toggleStudentIdVisibility()"
+                            aria-label="Show Student ID"
+                            title="Show Student ID"
+                        >
+                            <svg id="studentIdEye" xmlns="http://www.w3.org/2000/svg"
+                                width="19" height="19" viewBox="0 0 24 24"
+                                fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round"
+                                stroke-linejoin="round">
+                                <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/>
+                                <circle cx="12" cy="12" r="3"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="sd-info-item">
+                    <span>Program</span>
+                    <strong id="studentProgramInfo">Loading...</strong>
+                </div>
+
+                <div class="sd-info-item">
+                    <span>Year Level</span>
+                    <strong id="studentYearInfo">Loading...</strong>
+                </div>
+
+            </div>
+
+        </div>
+
+    </section>
+
+    <!-- OFFICE REMARKS -->
+    <section class="sd-card sd-section" id="office-remarks">
+
+        <h2 class="sd-section-title">Office Remarks</h2>
+
+        <p class="sd-card-description">
+            Review any remarks or reasons provided by the clearance offices.
+        </p>
+
+        <div id="officeRemarks" class="sd-remarks">
+            <p>Loading office remarks...</p>
+        </div>
+
+    </section>
+
+    <!-- QR CLEARANCE SLIP -->
+    <section class="sd-card sd-section" id="qr-clearance-slip">
+
+        <h2 class="sd-section-title">My QR Clearance Slip</h2>
+
+        <p class="sd-card-description">
+            Your QR Clearance Slip becomes available once both Library and Accounting have marked your clearance as CLEARED.
+        </p>
+
+        <div class="sd-qr-notice" id="qrNotice">
+
+            <strong id="qrTitle">Loading clearance information...</strong>
+
+            <p id="qrMessage">
+                Please wait while your clearance status is checked.
+            </p>
+
+            <button
+                type="button"
+                id="qrLink"
+                class="sd-btn"
+                onclick="openQRModal()"
+                hidden
+            >
+                View QR Clearance Slip
+            </button>
+
+        </div>
+
+    </section>
+
+</div>
+
+
+<!-- EDIT PROFILE MODAL -->
+<div class="sd-modal" id="profileModal">
+
+    <div class="sd-modal-content">
+
+        <button
+            type="button"
+            class="sd-close-button"
+            onclick="closeProfile()"
+        >
+            &times;
+        </button>
+
+        <h2>Edit Profile</h2>
+
+        <form
+            action="{{ url_for('pages.upload_profile_picture') }}"
+            method="POST"
+            enctype="multipart/form-data"
+        >
+
+            <div class="sd-preview-box">
+                <img
+                    id="editProfilePreview"
+                    src="{{ url_for('static', filename='default-avatar.svg') }}"
+                    alt="Profile Picture"
+                >
+            </div>
+
+            <label>Full Name</label>
+            <input
+                type="text"
+                id="editProfileName"
+                value=""
+                readonly
+            >
+
+            <label>Email Address</label>
+            <input
+                type="email"
+                id="editProfileEmail"
+                value=""
+                readonly
+            >
+
+            <label>Change Profile Picture</label>
+            <input
+                type="file"
+                id="profilePictureInput"
+                name="profile_picture"
+                accept=".jpg,.jpeg,.png"
+                required
+            >
+
+            <div class="profile-change-password">
+                <a href="{{ url_for('auth.change_password') }}">
+                    Change Password
+                </a>
+            </div>
+
+
+            <button type="submit" class="sd-btn">
+                Save Changes
+            </button>
+
+            <button
+                type="button"
+                class="sd-btn sd-btn-secondary"
+                onclick="closeProfile()"
+            >
+                Cancel
+            </button>
+
+        </form>
+
+    </div>
+
+</div>
+
+
+<!-- QR CLEARANCE SLIP MODAL -->
+<div class="qr-modal" id="qrModal">
+
+    <div class="qr-modal-content">
+
+        <button
+            type="button"
+            class="qr-modal-close"
+            onclick="closeQRModal()"
+            aria-label="Close QR Clearance Slip"
+        >
+            &times;
+        </button>
+
+        <iframe
+            id="qrSlipFrame"
+            src="about:blank"
+            title="Student QR Clearance Slip"
+        ></iframe>
+
+    </div>
+
+</div>
+
+
+<script>
+
+let actualStudentId = "";
+let studentIdVisible = false;
+
+document.addEventListener("DOMContentLoaded", async function () {
+
+    try {
+        const response = await fetch("/api/me");
+
+        if (!response.ok) {
+            throw new Error("Failed to load student information.");
+        }
+
+        const data = await response.json();
+        const student = data.student;
+
+        if (!student) {
+            throw new Error("Student information is unavailable.");
+        }
+
+        // Student information
+        document.getElementById("studentName").textContent =
+            student.full_name || "Not available";
+
+        document.getElementById("studentId").textContent =
+            student.student_id || "Not available";
+
+
+        actualStudentId = student.student_id || "Not available";
+
+        document.getElementById("studentIdInfo").textContent =
+            "••••••••";
+
+
+        document.getElementById("studentProgram").textContent =
+            student.program || "Not available";
+
+        document.getElementById("studentProgramInfo").textContent =
+            student.program || "Not available";
+
+        document.getElementById("studentYear").textContent =
+            student.year_level || "Not available";
+
+        document.getElementById("studentYearInfo").textContent =
+            student.year_level || "Not available";
+
+        document.getElementById("studentEmail").textContent =
+            student.email || "Not available";
+
+        document.getElementById("registrarStatus").textContent =
+            student.registrar_status || "Not available";
+
+        // Edit Profile information
+        let displayName = student.full_name || "";
+
+        if (displayName.includes(",")) {
+            const nameParts = displayName.split(",", 2);
+            displayName =
+                nameParts[1].trim() + " " + nameParts[0].trim();
+        }
+
+        document.getElementById("editProfileName").value =
+            displayName;
+
+        document.getElementById("editProfileEmail").value =
+            student.email || "";
+
+        // Profile picture
+        if (student.profile_picture) {
+
+            const profilePictureUrl =
+                "/static/uploads/profile_pictures/" +
+                encodeURIComponent(student.profile_picture);
+
+            document.getElementById("studentAvatar").src =
+                profilePictureUrl;
+
+            document.getElementById("editProfilePreview").src =
+                profilePictureUrl;
+        }
+
+        // Clearance status
+        function updateStatus(elementId, status) {
+
+            const element = document.getElementById(elementId);
+
+            const cleanStatus = status || "PENDING";
+
+            element.textContent = cleanStatus;
+
+            element.className =
+                "sd-status status-" + cleanStatus.toLowerCase();
+        }
+
+        updateStatus("libraryStatus", student.offices.library);
+        updateStatus("accountingStatus", student.offices.accounting);
+        updateStatus("overallStatus", student.overall_status);
+
+        // QR Clearance Slip availability
+        const qrTitle = document.getElementById("qrTitle");
+        const qrMessage = document.getElementById("qrMessage");
+        const qrLink = document.getElementById("qrLink");
+
+        if (student.overall_status === "CLEARED") {
+
+            qrTitle.textContent = "Your clearance is complete!";
+
+            qrMessage.textContent =
+                "Both Library and Accounting have marked your clearance as CLEARED. You can now view and print your QR Clearance Slip.";
+
+            qrLink.hidden = false;
+
+        } else {
+
+            qrTitle.textContent = "QR Clearance Slip Unavailable";
+
+            qrMessage.textContent =
+                "Your clearance is not yet complete. Both Library and Accounting must be marked CLEARED before your QR Clearance Slip becomes available. Please check your office clearance statuses above.";
+
+            qrLink.hidden = true;
+        }
+
+        // Office remarks
+        try {
+
+            const clearanceResponse = await fetch("/api/clearance");
+
+            if (!clearanceResponse.ok) {
+                throw new Error("Failed to load office remarks.");
+            }
+
+            const clearanceData = await clearanceResponse.json();
+
+            const remarksContainer =
+                document.getElementById("officeRemarks");
+
+            remarksContainer.innerHTML = "";
+
+            const records = clearanceData.records || [];
+
+            const remarks = records.filter(record => record.reason);
+
+            if (remarks.length > 0) {
+
+                remarks.forEach(record => {
+
+                    const item = document.createElement("div");
+                    item.className = "sd-remark-item";
+
+                    const heading = document.createElement("strong");
+
+                    heading.textContent =
+                        record.office.charAt(0).toUpperCase() +
+                        record.office.slice(1) +
+                        " Remarks";
+
+                    const reason = document.createElement("p");
+                    reason.textContent = record.reason;
+
+                    item.appendChild(heading);
+                    item.appendChild(reason);
+
+                    remarksContainer.appendChild(item);
+                });
+
+            } else {
+
+                remarksContainer.textContent =
+                    "No office remarks available.";
+            }
+
+        } catch (error) {
+
+            console.error("Office remarks API error:", error);
+
+            document.getElementById("officeRemarks").textContent =
+                "Unable to load office remarks.";
+        }
+
+    } catch (error) {
+
+        console.error("Dashboard API error:", error);
+
+        document.getElementById("studentName").textContent =
+            "Unable to load student information.";
+    }
+
+});
+
+
+async function toggleStudentIdVisibility() {
+
+    const studentIdElement = document.getElementById("studentIdInfo");
+    const eyeButton = document.getElementById("toggleStudentId");
+
+    if (studentIdVisible) {
+        studentIdVisible = false;
+        studentIdElement.textContent = "••••••••";
+    } else {
+        try {
+            eyeButton.disabled = true;
+
+            const response = await fetch("/api/me/student-id");
+
+            if (!response.ok) {
+                throw new Error("Unable to retrieve Student ID.");
+            }
+
+            const data = await response.json();
+
+            actualStudentId = data.student_id;
+            studentIdVisible = true;
+            studentIdElement.textContent = actualStudentId;
+
+        } catch (error) {
+            console.error("Student ID error:", error);
+            alert("Unable to display your Student ID. Please try again.");
+        } finally {
+            eyeButton.disabled = false;
+        }
+    }
+
+    eyeButton.setAttribute(
+        "aria-label",
+        studentIdVisible ? "Hide Student ID" : "Show Student ID"
+    );
+
+    eyeButton.title = studentIdVisible
+        ? "Hide Student ID"
+        : "Show Student ID";
+
+    // Keep your existing eye icon SVG update here.
+}
+
+
+// Open Edit Profile modal
+function openProfile() {
+    document.getElementById("profileModal").style.display = "flex";
+}
+
+
+// Close Edit Profile modal
+function closeProfile() {
+    document.getElementById("profileModal").style.display = "none";
+}
+
+
+// Close modal when clicking outside
+document.getElementById("profileModal").addEventListener(
+    "click",
+    function(event) {
+
+        if (event.target === this) {
+            closeProfile();
+        }
+
+    }
+);
+
+
+// Preview selected profile picture
+document.getElementById("profilePictureInput").addEventListener(
+    "change",
+    function(event) {
+
+        const file = event.target.files[0];
+
+        if (file) {
+
+            const preview =
+                document.getElementById("editProfilePreview");
+
+            preview.src = URL.createObjectURL(file);
+        }
+
+    }
+);
+
+// Open QR Clearance Slip modal
+function openQRModal() {
+    const modal = document.getElementById("qrModal");
+    const frame = document.getElementById("qrSlipFrame");
+
+    frame.src = "{{ url_for('api.print_student_qr') }}";
+    modal.style.display = "flex";
+}
+
+// Close QR Clearance Slip modal
+function closeQRModal() {
+    const modal = document.getElementById("qrModal");
+    const frame = document.getElementById("qrSlipFrame");
+
+    modal.style.display = "none";
+    frame.src = "about:blank";
+}
+
+// Close when clicking outside the slip
+document.getElementById("qrModal").addEventListener("click", function(event) {
+    if (event.target === this) {
+        closeQRModal();
+    }
+});
+
+// Close using Escape key
+document.addEventListener("keydown", function(event) {
+    if (event.key === "Escape") {
+        closeQRModal();
+    }
+});
+
+
+</script>
+
+{% endblock %}

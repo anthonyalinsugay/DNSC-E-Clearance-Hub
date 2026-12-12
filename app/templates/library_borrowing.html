@@ -1,0 +1,479 @@
+{% extends "base.html" %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/library.css') }}">
+{% endblock %}
+
+{% block content %}
+
+<div class="library-dashboard library-borrowing-page">
+
+    <aside class="library-sidebar">
+
+        <div class="library-brand">
+            <div class="library-brand-icon">L</div>
+            <div>
+                <strong>DNSC Library Portal</strong>
+                <small>Library Staff Dashboard</small>
+            </div>
+        </div>
+
+        <p class="library-nav-label">MENU</p>
+
+        <nav class="library-nav">
+
+            <a href="{{ url_for('pages.dashboard') }}">
+                Dashboard
+            </a>
+
+            <a href="{{ url_for('pages.dashboard') }}#libraryRecords">
+                Clearance Records
+            </a>
+
+            <a href="{{ url_for('pages.library_borrowing') }}" class="active">
+                Borrowing Books & Fines
+            </a>
+
+        </nav>
+
+        <div class="library-sidebar-footer">
+            <span class="library-sidebar-dot"></span>
+            <span>Library Staff</span>
+        </div>
+
+    </aside>
+
+    <div class="library-main">
+
+        <header class="library-header">
+            <div>
+                <p class="library-eyebrow">LIBRARY MANAGEMENT</p>
+                <h1>Borrowing Books & Fines</h1>
+                <p class="library-header-description">
+                    Manage borrowed books, returns, and student fines.
+                </p>
+            </div>
+
+            <div class="library-header-label">
+                <span class="library-header-dot"></span>
+                Staff Workspace
+            </div>
+        </header>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="library-alert {{ category }}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <!-- SUMMARY CARDS -->
+
+        <section class="library-summary">
+
+            <div class="library-summary-card">
+                <div>
+                    <p>Currently Borrowed</p>
+                    <h2>{{ total_borrowed }}</h2>
+                </div>
+            </div>
+
+            <div class="library-summary-card">
+                <div>
+                    <p>Books Returned</p>
+                    <h2>{{ total_returned }}</h2>
+                </div>
+            </div>
+
+            <div class="library-summary-card">
+                <div>
+                    <p>Unpaid Fines</p>
+                    <h2>{{ unpaid_count }}</h2>
+                </div>
+            </div>
+
+            <div class="library-summary-card">
+                <div>
+                    <p>Unpaid Balance</p>
+                    <h2>₱{{ "%.2f"|format(unpaid_balance) }}</h2>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- RECORD BOOK -->
+
+        <section class="library-records">
+
+            <div class="library-section-heading">
+                <div>
+                    <p class="library-eyebrow">BOOK MANAGEMENT</p>
+                    <h2>Record Borrowed Book</h2>
+                    <p>Enter the student and book borrowing information.</p>
+                </div>
+            </div>
+
+            <form method="POST" class="library-feature-form">
+
+                <input type="hidden" name="action" value="add_book">
+
+                <div class="library-form-grid">
+
+                    <div>
+                        <label for="borrowStudentId">Student ID</label>
+
+                        <input
+                            type="text"
+                            id="borrowStudentId"
+                            name="student_id"
+                            list="libraryStudentList"
+                            placeholder="Type Student ID..."
+                            autocomplete="off"
+                            required
+                        >
+
+                        <datalist id="libraryStudentList">
+                            {% for student in students %}
+                                <option value="{{ student.student_id }}">
+                                    {{ student.full_name }}
+                                </option>
+                            {% endfor %}
+                        </datalist>
+
+                        <div id="borrowStudentInfo" class="library-student-preview">
+                            Enter a Student ID to display student information.
+                        </div>
+                    </div>
+
+                    <div>
+                        <label>Book Title</label>
+                        <input
+                            type="text"
+                            name="book_title"
+                            placeholder="Enter book title"
+                            required
+                        >
+                    </div>
+
+                    <div>
+                        <label>Borrowed Date</label>
+                        <input
+                            type="date"
+                            name="borrowed_date"
+                            value="{{ now_date if now_date is defined else '' }}"
+                            required
+                        >
+                    </div>
+
+                    <div>
+                        <label>Due Date</label>
+                        <input type="date" name="due_date" required>
+                    </div>
+
+                </div>
+
+                <button type="submit" class="library-feature-button">
+                    Record Borrowing
+                </button>
+
+            </form>
+
+        </section>
+
+        <!-- BORROWING HISTORY -->
+
+        <section class="library-records">
+
+            <div class="library-section-heading">
+                <div>
+                    <p class="library-eyebrow">BORROWING HISTORY</p>
+                    <h2>Borrowed Books</h2>
+                    <p>View borrowing history and book return status.</p>
+                </div>
+            </div>
+
+            <div class="library-table-wrapper">
+                <table class="library-table">
+
+                    <thead>
+                        <tr>
+                            <th>Student ID</th>
+                            <th>Student Name</th>
+                            <th>Book Title</th>
+                            <th>Borrowed Date</th>
+                            <th>Due Date</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        {% for book in borrowings %}
+                        <tr>
+                            <td>{{ book.student.student_id }}</td>
+                            <td>{{ book.student.full_name }}</td>
+                            <td>{{ book.book_title if book.book_title else "—" }}</td>
+                            <td>
+                                {{ book.borrowed_date.strftime("%b %d, %Y") if book.borrowed_date else "—" }}
+                            </td>
+                            <td>
+                                {{ book.due_date.strftime("%b %d, %Y") if book.due_date else "—" }}
+                            </td>
+                            <td>
+                                <span class="status-badge status-{{ 'cleared' if book.status == 'RETURNED' else 'hold' }}">
+                                    {{ book.status }}
+                                </span>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="6" class="library-loading">
+                                No borrowing records yet.
+                            </td>
+                        </tr>
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+            </div>
+
+        </section>
+
+        <!-- ADD FINE -->
+
+        <section class="library-records">
+
+            <div class="library-section-heading">
+                <div>
+                    <p class="library-eyebrow">FINE MANAGEMENT</p>
+                    <h2>Record Student Fine</h2>
+                    <p>Record an unpaid fine and its reason.</p>
+                </div>
+            </div>
+
+            <form method="POST" class="library-feature-form">
+
+                <input type="hidden" name="action" value="add_fine">
+
+                <div class="library-form-grid">
+
+                    <div>
+                        <label for="fineStudentId">Student ID</label>
+
+                        <input
+                            type="text"
+                            id="fineStudentId"
+                            name="student_id"
+                            list="libraryStudentList"
+                            placeholder="Type Student ID..."
+                            autocomplete="off"
+                            required
+                        >
+
+                        <div id="fineStudentInfo" class="library-student-preview">
+                            Enter a Student ID to display student information.
+                        </div>
+                    </div>
+
+                    <div>
+                        <label>Fine Amount (₱)</label>
+                        <input
+                            type="number"
+                            name="amount"
+                            min="0.01"
+                            step="0.01"
+                            placeholder="0.00"
+                            required
+                        >
+                    </div>
+
+                    <div class="library-form-full">
+                        <label>Reason</label>
+                        <input
+                            type="text"
+                            name="fine_reason"
+                            placeholder="Enter reason for the fine"
+                            required
+                        >
+                    </div>
+
+                </div>
+
+                <button type="submit" class="library-feature-button">
+                    Record Fine
+                </button>
+
+            </form>
+
+        </section>
+
+        <!-- FINE HISTORY -->
+
+        <section class="library-records">
+
+            <div class="library-section-heading">
+                <div>
+                    <p class="library-eyebrow">FINE HISTORY</p>
+                    <h2>Student Fines</h2>
+                    <p>View student fine history and payment status.</p>
+                </div>
+            </div>
+
+            <div class="library-table-wrapper">
+                <table class="library-table">
+
+                    <thead>
+                        <tr>
+                            <th>Student ID</th>
+                            <th>Student Name</th>
+                            <th>Reason</th>
+                            <th>Amount</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        {% for fine in fines %}
+                        <tr>
+                            <td>{{ fine.student.student_id }}</td>
+                            <td>{{ fine.student.full_name }}</td>
+                            <td>{{ fine.reason if fine.reason else "—" }}</td>
+                            <td>₱{{ "%.2f"|format(fine.amount) }}</td>
+                            <td>
+                                <span class="status-badge status-{{ 'cleared' if fine.status == 'PAID' else 'hold' }}">
+                                    {{ fine.status }}
+                                </span>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="5" class="library-loading">
+                                No fine records yet.
+                            </td>
+                        </tr>
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+            </div>
+
+        </section>
+
+        <footer class="library-footer">
+            DNSC e-Clearance Hub · Library Management
+        </footer>
+
+    </div>
+
+</div>
+
+<script>
+
+let libraryStudents = [];
+
+document.addEventListener("DOMContentLoaded", async function () {
+
+    // LOAD STUDENT RECORDS
+
+    const borrowStudentInput = document.getElementById("borrowStudentId");
+    const borrowStudentPreview = document.getElementById("borrowStudentInfo");
+
+    const fineStudentInput = document.getElementById("fineStudentId");
+    const fineStudentPreview = document.getElementById("fineStudentInfo");
+
+    try {
+
+        const response = await fetch("/api/students");
+
+        if (!response.ok) {
+            throw new Error("Unable to load students.");
+        }
+
+        libraryStudents = await response.json();
+
+    } catch (error) {
+
+        console.error("Student loading error:", error);
+
+        if (borrowStudentPreview) {
+            borrowStudentPreview.textContent =
+                "Unable to load student records.";
+        }
+
+        if (fineStudentPreview) {
+            fineStudentPreview.textContent =
+                "Unable to load student records.";
+        }
+
+        return;
+    }
+
+    // STUDENT SEARCH FUNCTION
+
+    function setupStudentSearch(input, preview) {
+
+        if (!input || !preview) {
+            return;
+        }
+
+        input.addEventListener("input", function () {
+
+            const studentId = this.value.trim().toLowerCase();
+
+            const student = libraryStudents.find(item =>
+                String(item.student_id).toLowerCase() === studentId
+            );
+
+            preview.innerHTML = "";
+
+            if (student) {
+
+                const name = document.createElement("strong");
+                name.textContent = student.full_name || "Unknown Name";
+
+                const program = document.createElement("span");
+                program.textContent =
+                    student.program || "No program information";
+
+                preview.appendChild(name);
+                preview.appendChild(program);
+
+            } else if (studentId === "") {
+
+                preview.textContent =
+                    "Enter a Student ID to display student information.";
+
+            } else {
+
+                preview.textContent =
+                    "Student not found. Enter a valid Student ID.";
+
+            }
+
+        });
+
+    }
+
+    // INITIALIZE BOTH SEARCH FIELDS
+
+    setupStudentSearch(
+        borrowStudentInput,
+        borrowStudentPreview
+    );
+
+    setupStudentSearch(
+        fineStudentInput,
+        fineStudentPreview
+    );
+
+});
+
+</script>
+
+{% endblock %}

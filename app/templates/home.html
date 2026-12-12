@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='css/home.css') }}">
+
+<div class="home-page">
+
+    <!-- LEFT SIDE: DNSC INFORMATION -->
+    <section class="home-info">
+
+        <div class="home-brand">
+
+            <img
+                src="{{ url_for('static', filename='images/dnsc-logo.png') }}"
+                alt="Davao del Norte State College Logo">
+
+            <div>
+                <h3>DAVAO DEL NORTE<br>STATE COLLEGE</h3>
+                <p>E-CLEARANCE HUB</p>
+            </div>
+
+        </div>
+
+        <h1>Electronic Clearance, Made Simpler.</h1>
+
+        <p class="home-description">
+            A digital platform for managing, processing,
+            and verifying student clearance at Davao del Norte State College.
+        </p>
+
+        <div class="home-feature">
+            <h4>Role-Based Access</h4>
+            <p>
+                Dedicated access for students, library staff,
+                accounting staff, and clearance personnel.
+            </p>
+        </div>
+
+        <div class="home-feature">
+            <h4>QR Clearance Verification</h4>
+            <p>
+                Verify student clearance information using
+                a convenient QR code.
+            </p>
+        </div>
+
+    </section>
+
+
+    <!-- RIGHT SIDE: LOGIN FORM -->
+    <section class="home-login">
+
+        <span class="home-login-label">LOGIN</span>
+
+        <h2>Welcome Back</h2>
+
+        <p class="home-login-description">
+            Sign in using your registered DNSC account.
+        </p>
+
+        <form method="POST" action="{{ url_for('auth.login') }}">
+
+            <label for="username">Username</label>
+            <input
+                type="text"
+                id="username"
+                name="username"
+                placeholder="Enter your username"
+                required>
+
+            <label for="password">Password</label>
+            <input
+                type="password"
+                id="password"
+                name="password"
+                placeholder="Enter your password"
+                required>
+
+            <button type="submit">
+                Sign In →
+            </button>
+
+        </form>
+
+        <div class="home-login-note">
+            <strong>Need assistance?</strong><br>
+            Please contact the authorized system administrator
+            if you experience login problems.
+        </div>
+
+    </section>
+
+</div>
+
+{% endblock %}

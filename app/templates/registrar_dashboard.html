@@ -1,0 +1,473 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<link rel="stylesheet" href="{{ url_for('static', filename='css/registrar.css') }}">
+
+<div class="registrar-dashboard">
+
+    <!-- SIDEBAR -->
+    <aside class="registrar-sidebar">
+
+        <div class="registrar-brand">
+            <div class="registrar-brand-icon">R</div>
+
+            <div>
+                <strong>DNSC Registrar Portal</strong>
+                <small>Registrar Staff Dashboard</small>
+            </div>
+        </div>
+
+        <p class="registrar-nav-label">MENU</p>
+
+        <nav class="registrar-nav">
+
+            <a href="#registrarDashboard" class="active">
+                Dashboard
+            </a>
+
+            <a href="#studentMasterlist">
+                Student Masterlist
+            </a>
+
+            <a href="#overallClearance">
+                Clearance Records
+            </a>
+
+        </nav>
+
+        <div class="registrar-sidebar-footer">
+            <span class="registrar-sidebar-dot"></span>
+            Registrar Staff
+        </div>
+
+    </aside>
+
+
+    <!-- MAIN CONTENT -->
+    <main class="registrar-main" id="registrarDashboard">
+
+        <!-- DASHBOARD HEADING -->
+        <header class="registrar-header">
+
+            <div>
+                <p class="registrar-eyebrow">REGISTRAR MANAGEMENT</p>
+
+                <h1>Registrar Dashboard</h1>
+
+                <p class="registrar-header-description">
+                    View student information and overall clearance records.
+                </p>
+            </div>
+
+            <div class="registrar-header-label">
+                <span class="registrar-header-dot"></span>
+                Staff Workspace
+            </div>
+
+        </header>
+
+
+        <!-- =================================
+             STUDENT MASTERLIST
+        ================================== -->
+        <section class="registrar-records" id="studentMasterlist">
+
+            <div class="registrar-section-heading">
+
+                <div>
+                    <p class="registrar-eyebrow">STUDENT MANAGEMENT</p>
+
+                    <h2>Student Masterlist</h2>
+
+                    <p>
+                        View the registered student records.
+                    </p>
+                </div>
+
+                <div class="registrar-report-actions">
+
+                    <a
+                        class="registrar-download-button"
+                        href="{{ url_for('api.report_csv') }}"
+                    >
+                        Download CSV
+                    </a>
+
+                    <a
+                        class="registrar-download-button"
+                        href="{{ url_for('api.report_json') }}"
+                    >
+                        Download JSON
+                    </a>
+
+                </div>
+
+            </div>
+
+
+            <!-- STUDENT SEARCH -->
+            <div class="registrar-search-wrapper">
+
+                <span class="registrar-search-icon">⌕</span>
+
+                <input
+                    type="text"
+                    id="registrarStudentSearch"
+                    placeholder="Search by Student ID, name, program, or year level..."
+                    oninput="searchRegistrarStudents()"
+                >
+
+            </div>
+
+
+            <!-- STUDENT TABLE -->
+            <div class="registrar-table-wrapper">
+
+                <table class="registrar-table">
+
+                    <thead>
+                        <tr>
+                            <th>Student ID</th>
+                            <th>Full Name</th>
+                            <th>Program</th>
+                            <th>Year Level</th>
+                            <th>Registrar Status</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="registrarStudentTable">
+
+                        <tr>
+                            <td colspan="5" class="registrar-loading">
+                                Loading student records...
+                            </td>
+                        </tr>
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </section>
+
+
+        <!-- =================================
+             OVERALL CLEARANCE RECORDS
+        ================================== -->
+        <section
+            class="registrar-records registrar-clearance-records"
+            id="overallClearance"
+        >
+
+            <div class="registrar-section-heading">
+
+                <div>
+                    <p class="registrar-eyebrow">CLEARANCE MANAGEMENT</p>
+
+                    <h2>Overall Clearance Records</h2>
+
+                    <p>
+                        View clearance statuses and remarks from each office.
+                    </p>
+                </div>
+
+            </div>
+
+
+            <!-- CLEARANCE SEARCH -->
+            <div class="registrar-search-wrapper">
+
+                <span class="registrar-search-icon">⌕</span>
+
+                <input
+                    type="text"
+                    id="registrarClearanceSearch"
+                    placeholder="Search by Student ID, office, status, or remarks..."
+                    oninput="searchRegistrarClearances()"
+                >
+
+            </div>
+
+
+            <!-- CLEARANCE TABLE -->
+            <div class="registrar-table-wrapper">
+
+                <table class="registrar-table">
+
+                    <thead>
+                        <tr>
+                            <th>Student ID</th>
+                            <th>Office</th>
+                            <th>Status</th>
+                            <th>Remarks</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="registrarClearanceTable">
+
+                        <tr>
+                            <td colspan="4" class="registrar-loading">
+                                Loading clearance records...
+                            </td>
+                        </tr>
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </section>
+
+    </main>
+
+</div>
+
+
+<script>
+
+/* =========================================
+   LOAD REGISTRAR DATA
+========================================= */
+
+async function loadRegistrarData() {
+
+    const studentTable =
+        document.getElementById("registrarStudentTable");
+
+    const clearanceTable =
+        document.getElementById("registrarClearanceTable");
+
+    try {
+
+        const response = await fetch("/api/students");
+
+        if (!response.ok) {
+            throw new Error("Unable to load student records.");
+        }
+
+        const students = await response.json();
+
+        studentTable.replaceChildren();
+        clearanceTable.replaceChildren();
+
+
+        /* =================================
+           CHECK STUDENT RECORDS
+        ================================== */
+
+        if (students.length === 0) {
+
+            const row = document.createElement("tr");
+            const cell = document.createElement("td");
+
+            cell.colSpan = 5;
+            cell.className = "registrar-loading";
+            cell.textContent = "No students found.";
+
+            row.appendChild(cell);
+            studentTable.appendChild(row);
+
+        }
+
+
+        /* =================================
+           DISPLAY STUDENT MASTERLIST
+        ================================== */
+
+        students.forEach(student => {
+
+            const row = document.createElement("tr");
+
+            row.className = "registrar-student-row";
+
+            // Searchable student information
+            row.dataset.search = [
+
+                student.student_id,
+                student.full_name,
+                student.program,
+                student.year_level,
+                student.registrar_status
+
+            ].join(" ").toLowerCase();
+
+
+            [
+                student.student_id,
+                student.full_name,
+                student.program,
+                student.year_level,
+                student.registrar_status
+
+            ].forEach(value => {
+
+                const cell = document.createElement("td");
+
+                cell.textContent = value ?? "";
+
+                row.appendChild(cell);
+
+            });
+
+            studentTable.appendChild(row);
+
+
+            /* =================================
+               DISPLAY CLEARANCE RECORDS
+            ================================== */
+
+            (student.clearances || []).forEach(record => {
+
+                const clearanceRow =
+                    document.createElement("tr");
+
+                clearanceRow.className =
+                    "registrar-clearance-row";
+
+
+                // Searchable clearance information
+                clearanceRow.dataset.search = [
+
+                    student.student_id,
+                    student.full_name,
+                    student.program,
+                    record.office,
+                    record.status,
+                    record.reason
+
+                ].join(" ").toLowerCase();
+
+
+                [
+                    student.student_id,
+                    record.office,
+                    record.status,
+                    record.reason
+
+                ].forEach(value => {
+
+                    const cell = document.createElement("td");
+
+                    cell.textContent = value ?? "";
+
+                    clearanceRow.appendChild(cell);
+
+                });
+
+                clearanceTable.appendChild(clearanceRow);
+
+            });
+
+        });
+
+
+        /* =================================
+           CHECK CLEARANCE RECORDS
+        ================================== */
+
+        if (clearanceTable.children.length === 0) {
+
+            const row = document.createElement("tr");
+            const cell = document.createElement("td");
+
+            cell.colSpan = 4;
+            cell.className = "registrar-loading";
+            cell.textContent = "No clearance records found.";
+
+            row.appendChild(cell);
+            clearanceTable.appendChild(row);
+
+        }
+
+    } catch (error) {
+
+        studentTable.innerHTML = `
+            <tr>
+                <td colspan="5" class="registrar-error">
+                    Failed to load student records.
+                </td>
+            </tr>
+        `;
+
+        clearanceTable.innerHTML = `
+            <tr>
+                <td colspan="4" class="registrar-error">
+                    Failed to load clearance records.
+                </td>
+            </tr>
+        `;
+
+        console.error("Registrar Dashboard Error:", error);
+
+    }
+
+}
+
+
+/* =========================================
+   SEARCH STUDENT MASTERLIST
+========================================= */
+
+function searchRegistrarStudents() {
+
+    const search = document
+        .getElementById("registrarStudentSearch")
+        .value
+        .toLowerCase()
+        .trim();
+
+    document.querySelectorAll(
+        ".registrar-student-row"
+    ).forEach(row => {
+
+        const searchableText = row.dataset.search || "";
+
+        row.style.display =
+            searchableText.includes(search) ? "" : "none";
+
+    });
+
+}
+
+
+/* =========================================
+   SEARCH CLEARANCE RECORDS
+========================================= */
+
+function searchRegistrarClearances() {
+
+    const search = document
+        .getElementById("registrarClearanceSearch")
+        .value
+        .toLowerCase()
+        .trim();
+
+    document.querySelectorAll(
+        ".registrar-clearance-row"
+    ).forEach(row => {
+
+        const searchableText = row.dataset.search || "";
+
+        row.style.display =
+            searchableText.includes(search) ? "" : "none";
+
+    });
+
+}
+
+
+/* =========================================
+   INITIALIZE DASHBOARD
+========================================= */
+
+document.addEventListener(
+    "DOMContentLoaded",
+    loadRegistrarData
+);
+
+</script>
+
+{% endblock %}

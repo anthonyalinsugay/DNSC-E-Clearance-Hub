@@ -1,0 +1,586 @@
+:root {
+    --accounting-bg: #f3f6f5;
+    --accounting-green: #176f53;
+    --accounting-dark-green: #125b45;
+    --accounting-gold: #d9a441;
+    --accounting-white: #ffffff;
+    --accounting-text: #18352d;
+    --accounting-muted: #718078;
+    --accounting-border: #e5eae7;
+}
+
+/* PAGE BACKGROUND */
+
+body:has(.accounting-dashboard) {
+    margin: 0;
+    background: var(--accounting-bg) !important;
+    color: var(--accounting-text);
+    overflow-x: hidden;
+}
+
+/* TOP NAVIGATION */
+
+body:has(.accounting-dashboard) .staff-header {
+    position: fixed !important;
+    top: 0;
+    left: 250px !important;
+    right: 0;
+    height: 42px;
+    z-index: 1100;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding: 0 30px;
+    background: #ffffff !important;
+    border-bottom: 1px solid var(--accounting-border);
+    box-shadow: none !important;
+}
+
+body:has(.accounting-dashboard) .staff-brand {
+    display: none !important;
+}
+
+body:has(.accounting-dashboard) .staff-header nav {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 20px;
+}
+
+body:has(.accounting-dashboard) .staff-header nav a {
+    color: var(--accounting-text) !important;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+body:has(.accounting-dashboard) .staff-header nav a:first-child {
+    display: none;
+}
+
+/* MAIN CONTENT CONTAINER */
+
+body:has(.accounting-dashboard) .staff-content {
+    width: calc(100% - 250px) !important;
+    max-width: none !important;
+    min-height: 100vh;
+    margin: 0 0 0 250px !important;
+    padding: 42px 0 0 !important;
+    background: var(--accounting-bg) !important;
+    box-sizing: border-box;
+}
+
+.accounting-dashboard {
+    display: block !important;
+    width: 100% !important;
+    min-height: calc(100vh - 42px);
+    margin: 0 !important;
+    padding: 0 !important;
+    background: var(--accounting-bg) !important;
+    box-sizing: border-box;
+}
+
+/* SIDEBAR */
+
+.accounting-sidebar {
+    position: fixed !important;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    z-index: 1200;
+    display: flex;
+    flex-direction: column;
+    width: 250px !important;
+    min-width: 250px;
+    height: 100vh;
+    padding: 25px 15px;
+    background: #176f53 !important;
+    color: #ffffff;
+    box-sizing: border-box;
+}
+
+.accounting-brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 7px 24px;
+    margin-bottom: 22px;
+    border-bottom: 1px solid rgba(255,255,255,.2);
+}
+
+.accounting-brand-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 45px;
+    height: 45px;
+    min-width: 45px;
+    border-radius: 11px;
+    background: #d9a441 !important;
+    color: #125b45 !important;
+    font-size: 25px;
+    font-weight: bold;
+}
+
+.accounting-brand strong {
+    display: block;
+    color: #ffffff;
+    font-size: 16px;
+    line-height: 1.4;
+}
+
+.accounting-brand small {
+    display: block;
+    margin-top: 5px;
+    color: #d6eee4;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.accounting-nav-label {
+    margin: 0 10px 13px;
+    color: #c6e4d7;
+    font-size: 13px;
+    letter-spacing: 1px;
+}
+
+.accounting-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.accounting-nav a {
+    display: block;
+    padding: 15px 13px;
+    border-radius: 8px;
+    color: #ffffff !important;
+    text-decoration: none;
+    font-size: 14px;
+    transition: background .2s;
+}
+
+.accounting-nav a:hover,
+.accounting-nav a.active {
+    background: rgba(255,255,255,.18) !important;
+}
+
+.accounting-sidebar-footer {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin-top: auto;
+    padding: 16px 8px 6px;
+    border-top: 1px solid rgba(255,255,255,.2);
+    color: #e2f0e8;
+    font-size: 13px;
+}
+
+.accounting-sidebar-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #d9a441;
+}
+
+/* MAIN DASHBOARD AREA */
+
+.accounting-main {
+    display: block !important;
+    width: 100% !important;
+    max-width: none !important;
+    min-width: 0;
+    margin: 0 !important;
+    padding: 25px 20px 35px !important;
+    background: #f3f6f5 !important;
+    box-sizing: border-box;
+}
+
+/* HEADING - NO DARK BLUE BANNER */
+
+.accounting-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    width: 100%;
+    margin: 0 0 24px;
+    padding: 0 !important;
+    background: transparent !important;
+    background-color: transparent !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+}
+
+.accounting-header h1 {
+    margin: 0 0 8px;
+    padding: 0;
+    background: transparent !important;
+    color: #176f53 !important;
+    font-size: 28px;
+    font-weight: 700;
+}
+
+.accounting-eyebrow {
+    margin: 0 0 8px;
+    color: #176f53 !important;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1.4px;
+}
+
+.accounting-header-description {
+    margin: 0;
+    color: #718078 !important;
+    font-size: 14px;
+}
+
+.accounting-header-label {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 11px 15px;
+    border: 1px solid #e5eae7;
+    border-radius: 8px;
+    background: #ffffff !important;
+    color: #176f53 !important;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.accounting-header-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #176f53;
+}
+
+/* CLEARANCE PANEL */
+
+.accounting-records {
+    width: 100% !important;
+    max-width: none !important;
+    padding: 22px;
+    margin: 0;
+    border: 1px solid #e5eae7;
+    border-radius: 11px;
+    background: #ffffff !important;
+    box-shadow: 0 2px 8px rgba(0,0,0,.035);
+    box-sizing: border-box;
+}
+
+.accounting-section-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    margin-bottom: 18px;
+}
+
+.accounting-section-heading h2 {
+    margin: 0 0 8px;
+    color: #176f53 !important;
+    font-size: 20px;
+}
+
+.accounting-section-heading p:not(.accounting-eyebrow) {
+    margin: 0;
+    color: #718078;
+    font-size: 14px;
+}
+
+.accounting-record-label {
+    padding: 10px 14px;
+    border-radius: 20px;
+    background: #e7f2eb !important;
+    color: #176f53 !important;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+/* SEARCH */
+
+.accounting-search-wrapper {
+    position: relative;
+    width: 100%;
+    margin-bottom: 12px;
+}
+
+.accounting-search-icon {
+    position: absolute;
+    top: 50%;
+    left: 13px;
+    transform: translateY(-50%);
+    color: #718078;
+    font-size: 20px;
+}
+
+#accountingSearch {
+    display: block;
+    width: 100%;
+    height: 40px;
+    padding: 0 14px 0 40px;
+    border: 1px solid #e5eae7;
+    border-radius: 7px;
+    background: #fafcfa !important;
+    color: #18352d;
+    font-size: 13px;
+    outline: none;
+    box-sizing: border-box;
+}
+
+#accountingSearch:focus {
+    border-color: #176f53;
+}
+
+/* TABLE */
+
+.accounting-table-wrapper {
+    width: 100%;
+    overflow-x: auto;
+    border: 1px solid #e5eae7;
+    border-radius: 7px;
+}
+
+.accounting-table {
+    width: 100%;
+    min-width: 850px;
+    border-collapse: collapse;
+    text-align: left;
+}
+
+.accounting-table thead {
+    background: #eaf3ed !important;
+}
+
+.accounting-table th {
+    padding: 14px 11px;
+    background: #eaf3ed !important;
+    color: #176f53 !important;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.accounting-table td {
+    padding: 16px 11px;
+    border-bottom: 1px solid #e5eae7;
+    background: #ffffff;
+    color: #18352d;
+    font-size: 13px;
+    vertical-align: middle;
+    line-height: 1.5;
+}
+
+.accounting-table tbody tr:hover td {
+    background: #f7faf8;
+}
+
+.accounting-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.accounting-student-id {
+    color: #176f53 !important;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.accounting-student-name {
+    font-weight: 600;
+}
+
+/* STATUS */
+
+.accounting-status-badge {
+    display: inline-block;
+    padding: 7px 11px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.accounting-status-cleared {
+    background: #ddf3e5 !important;
+    color: #176b50 !important;
+}
+
+.accounting-status-hold {
+    background: #fce8e6 !important;
+    color: #a33b32 !important;
+}
+
+.accounting-status-pending {
+    background: #fff2d5 !important;
+    color: #946817 !important;
+}
+
+/* REASON INPUT */
+
+.accounting-reason {
+    width: 100%;
+    min-width: 120px;
+    padding: 10px;
+    border: 1px solid #e5eae7;
+    border-radius: 7px;
+    background: #ffffff;
+    font-size: 12px;
+    outline: none;
+}
+
+.accounting-reason:focus {
+    border-color: #176f53;
+}
+
+/* ACTIONS */
+
+.accounting-action-cell {
+    min-width: 105px;
+}
+
+.accounting-status-select {
+    width: 100%;
+    padding: 9px;
+    margin-bottom: 7px;
+    border: 1px solid #e5eae7;
+    border-radius: 7px;
+    background: #ffffff;
+    color: #18352d;
+    font-size: 12px;
+}
+
+.accounting-save-button {
+    width: 100%;
+    padding: 9px 12px;
+    border: none;
+    border-radius: 7px;
+    background: #176f53 !important;
+    color: #ffffff !important;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.accounting-save-button:hover {
+    background: #125b45 !important;
+}
+
+.accounting-save-button:disabled {
+    opacity: .6;
+    cursor: not-allowed;
+}
+
+/* MESSAGES */
+
+.accounting-save-message {
+    margin: 6px 0 0;
+    font-size: 11px;
+}
+
+.success-message {
+    color: #176f53;
+}
+
+.error-message,
+.accounting-error {
+    color: #b42318 !important;
+}
+
+.accounting-loading,
+.accounting-error {
+    padding: 22px !important;
+    text-align: center;
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 650px) {
+
+    body:has(.accounting-dashboard) .staff-header {
+        left: 0 !important;
+    }
+
+    body:has(.accounting-dashboard) .staff-content {
+        width: 100% !important;
+        margin-left: 0 !important;
+        padding-top: 42px !important;
+    }
+
+    .accounting-sidebar {
+        position: relative !important;
+        width: 100% !important;
+        min-width: 0;
+        height: auto;
+        padding: 15px;
+    }
+
+    .accounting-sidebar-footer,
+    .accounting-nav-label {
+        display: none;
+    }
+
+    .accounting-nav {
+        flex-direction: row;
+        flex-wrap: wrap;
+    }
+
+    .accounting-main {
+        padding: 18px 12px !important;
+    }
+
+    .accounting-header,
+    .accounting-section-heading {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .accounting-records {
+        padding: 15px;
+    }
+}
+
+
+/* =========================================
+   ACCOUNTING SEARCH BAR
+========================================= */
+
+.accounting-search-wrapper {
+    position: relative;
+    width: 100%;
+    margin-bottom: 12px;
+}
+
+.accounting-search-icon {
+    position: absolute;
+    top: 50%;
+    left: 13px;
+    transform: translateY(-50%);
+    color: #718078;
+    font-size: 20px;
+}
+
+.accounting-search-wrapper input {
+    display: block;
+    width: 100%;
+    height: 40px;
+    padding: 0 14px 0 40px;
+
+    border: 1px solid #e5eae7;
+    border-radius: 7px;
+
+    background: #fafcfa;
+    color: #18352d;
+
+    font-size: 13px;
+    outline: none;
+}
+
+.accounting-search-wrapper input:focus {
+    border-color: #176f53;
+    box-shadow: 0 0 0 2px rgba(23,111,83,.08);
+}

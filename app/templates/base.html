@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>DNSC e-Clearance Hub</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+
+    {% block extra_css %}{% endblock %}
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            background: #f4f7f6;
+            font-family: Arial, sans-serif;
+            color: #18332b;
+        }
+
+        /* Student layout */
+
+        .student-shell {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        .student-sidebar {
+            width: 245px;
+            min-height: 100vh;
+            background: #147653;
+            color: white;
+            padding: 28px 18px;
+            flex-shrink: 0;
+        }
+
+        .sidebar-brand {
+            padding: 8px 10px 30px;
+            border-bottom: 1px solid rgba(255,255,255,.2);
+            margin-bottom: 25px;
+        }
+
+        .sidebar-brand h2 {
+            font-size: 21px;
+            margin: 0 0 7px;
+        }
+
+        .sidebar-brand p {
+            font-size: 12px;
+            margin: 0;
+            color: #d7eee4;
+        }
+
+        .sidebar-label {
+            font-size: 11px;
+            color: #c6e4d7;
+            margin: 20px 10px 10px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .sidebar-link {
+            display: block;
+            padding: 13px 14px;
+            margin: 6px 0;
+            border-radius: 8px;
+            color: white;
+            text-decoration: none;
+            font-size: 14px;
+        }
+
+        .sidebar-link:hover,
+        .sidebar-link.active {
+            background: rgba(255,255,255,.18);
+        }
+
+        .student-main {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .student-topbar {
+            min-height: 70px;
+            background: white;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 15px 35px;
+            border-bottom: 1px solid #e5ebe8;
+        }
+
+        .student-topbar h2 {
+            margin: 0;
+            font-size: 20px;
+        }
+
+        .student-topbar a {
+            color: #147653;
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        .student-content {
+            padding: 30px;
+            max-width: 1450px;
+            margin: auto;
+        }
+
+        .topbar-account {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .topbar-account a {
+            display: inline-block;
+            background: #147653;
+            color: white !important;
+            padding: 10px 18px;
+            border-radius: 7px;
+            text-decoration: none;
+            font-weight: bold;
+            font-size: 14px;
+        }
+
+        /* General staff layout */
+
+        .staff-header {
+            background: #147653;
+            padding: 18px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: white;
+        }
+
+        .staff-header a {
+            color: white;
+            text-decoration: none;
+            margin-left: 18px;
+        }
+
+        .staff-brand {
+            color: white;
+            text-decoration: none;
+            font-weight: bold;
+            font-size: 16px;
+        }
+
+        .staff-content {
+            padding: 25px;
+        }
+
+        /* Library header */
+
+        body:has(.library-dashboard) .staff-header {
+            position: fixed;
+            top: 0;
+            left: 250px;
+            right: 0;
+            height: 52px;
+            z-index: 1100;
+            padding: 0 28px;
+            background: #ffffff;
+            border-bottom: 1px solid #e5ebe8;
+            color: #18332b;
+        }
+
+        body:has(.library-dashboard) .staff-header .staff-brand {
+            display: none;
+        }
+
+        body:has(.library-dashboard) .staff-header nav {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            width: 100%;
+        }
+
+        body:has(.library-dashboard) .staff-header nav a:first-child {
+            display: none;
+        }
+
+        body:has(.library-dashboard) .staff-header nav a {
+            color: #18332b;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        body:has(.library-dashboard) .staff-content {
+            margin: 0 0 0 250px;
+            padding: 52px 0 0;
+            max-width: none;
+            width: auto;
+        }
+
+        @media (max-width: 700px) {
+            .student-sidebar {
+                width: 175px;
+                padding: 20px 10px;
+            }
+
+            .student-content {
+                padding: 18px 12px;
+            }
+
+            .student-topbar {
+                padding: 15px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .student-shell {
+                display: block;
+            }
+
+            .student-sidebar {
+                width: 100%;
+                min-height: auto;
+            }
+
+            .sidebar-brand {
+                padding-bottom: 15px;
+                margin-bottom: 10px;
+            }
+
+            .sidebar-link {
+                display: inline-block;
+                margin: 3px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+{% if current_user.is_authenticated and current_user.role == "student" %}
+
+<div class="student-shell">
+
+    <aside class="student-sidebar">
+        <div class="sidebar-brand">
+            <h2>DNSC e-Clearance</h2>
+            <p>Student Clearance Portal</p>
+        </div>
+
+        <p class="sidebar-label">Main Menu</p>
+
+        <a href="{{ url_for('pages.dashboard') }}" class="sidebar-link active">
+            Dashboard
+        </a>
+
+        <a href="{{ url_for('pages.dashboard') }}#clearance-status" class="sidebar-link">
+            Clearance Status
+        </a>
+
+        <a href="{{ url_for('pages.dashboard') }}#qr-clearance-slip" class="sidebar-link">
+            QR Clearance Slip
+        </a>
+    </aside>
+
+    <div class="student-main">
+
+        <header class="student-topbar">
+            <h2>Student Portal</h2>
+
+            <div class="topbar-account">
+                <span>{{ current_user.username }}</span>
+                <a href="{{ url_for('auth.logout') }}">Logout</a>
+            </div>
+        </header>
+
+        <main class="student-content">
+
+{% else %}
+
+<header class="staff-header">
+
+    {% if current_user.is_authenticated and current_user.role == "library" %}
+        <span class="staff-brand">DNSC Library Portal</span>
+    {% else %}
+        <a href="{{ url_for('pages.home') }}" class="staff-brand">
+            DNSC e-Clearance Hub
+        </a>
+    {% endif %}
+
+    <nav>
+        {% if current_user.is_authenticated %}
+            <a href="{{ url_for('pages.dashboard') }}">Dashboard</a>
+            <a href="{{ url_for('auth.logout') }}">Logout</a>
+        {% endif %}
+    </nav>
+
+</header>
+
+<main class="staff-content">
+
+{% endif %}
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+            <p class="flash {{ category }}">{{ message }}</p>
+        {% endfor %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+
+{% if current_user.is_authenticated and current_user.role == "student" %}
+
+        </main>
+    </div>
+</div>
+
+{% else %}
+
+</main>
+
+{% endif %}
+
+</body>
+</html>

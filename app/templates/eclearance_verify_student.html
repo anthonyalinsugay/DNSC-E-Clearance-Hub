@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Verify Student | DNSC E-Clearance</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/eclearance.css') }}">
+</head>
+
+<body>
+
+<div class="ec-layout">
+
+    <!-- SIDEBAR -->
+    <aside class="ec-sidebar">
+
+        <div class="ec-brand">
+            <h2>DNSC e-Clearance</h2>
+            <p>E-Clearance Staff Portal</p>
+        </div>
+
+        <nav class="ec-nav">
+
+            <p class="ec-menu-label">MAIN MENU</p>
+
+            <a href="{{ url_for('pages.dashboard') }}" class="active">
+                Dashboard
+            </a>
+
+            <a href="{{ url_for('pages.verify_student') }}">
+                Verify Student
+            </a>
+
+            <a href="{{ url_for('pages.clearance_period') }}">
+                Clearance Period
+            </a>
+
+            <a href="{{ url_for('pages.eclearance_calendar') }}">
+                Calendar
+            </a>
+
+            <p class="ec-menu-label">SYSTEM MANAGEMENT</p>
+
+            <a href="{{ url_for('pages.eclearance_api_monitoring') }}">
+                API Monitoring
+            </a>
+
+            <a href="{{ url_for('pages.eclearance_activity_logs') }}">
+                Activity Logs
+            </a>
+
+            <a href="{{ url_for('pages.eclearance_reports') }}">
+                Reports
+            </a>
+
+        </nav>
+
+        <div class="ec-logout">
+            <a href="{{ url_for('auth.logout') }}">Logout</a>
+        </div>
+
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="ec-main">
+
+        <header class="ec-topbar">
+            <span>E-Clearance Staff</span>
+        </header>
+
+        <section class="ec-content">
+
+            <h1 class="ec-page-title">Verify Student</h1>
+
+            <p class="ec-page-subtitle">
+                Search for a student or scan their QR clearance slip.
+            </p>
+
+            <!-- SEARCH STUDENT -->
+            <div class="search-section">
+
+                <label for="student-search">Search Student</label>
+
+                <input
+                    type="text"
+                    id="student-search"
+                    placeholder="Enter student ID or full name..."
+                    autocomplete="off"
+                >
+
+                <div id="search-results"></div>
+
+            </div>
+
+            <!-- STUDENT AND QR SCANNER -->
+            <div class="verify-grid">
+
+                <!-- STUDENT INFORMATION -->
+                
+                <section class="student-panel">
+
+                    <h2>Student Information</h2>
+
+                    <div id="student-details" class="student-placeholder">
+                        <p>No student selected</p>
+                        <span>
+                            Search for a student or scan a QR code.
+                        </span>
+                    </div>
+
+                </section>
+
+
+                <!-- QR SCANNER -->
+                
+                <section class="scanner-panel">
+
+                    <div class="scanner-heading">
+                        <h2>QR Scanner</h2>
+                    </div>
+
+                    <div class="camera-placeholder">
+                        <div id="qr-reader" style="width: 100%;"></div>
+                    </div>
+
+                    <div class="scanner-controls">
+
+                        <button type="button" id="start-scanner">
+                            Start Scanner
+                        </button>
+
+                        <button type="button" id="stop-scanner" disabled>
+                            Stop Scanner
+                        </button>
+
+                    </div>
+
+                    <p id="scanner-message">
+                        Press Start Scanner to activate the camera.
+                    </p>
+
+                </section>
+
+
+            </div>
+
+        </section>
+
+    </main>
+
+</div>
+
+<script src="{{ url_for('static', filename='js/html5-qrcode.min.js') }}"></script>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const searchInput = document.getElementById("student-search");
+    const searchResults = document.getElementById("search-results");
+    const studentDetails = document.getElementById("student-details");
+
+    let searchTimer;
+    let searchRequest = 0;
+
+    // SEARCH STUDENTS
+    searchInput.addEventListener("input", function () {
+
+        clearTimeout(searchTimer);
+
+        const keyword = searchInput.value.trim();
+        const requestId = ++searchRequest;
+
+        searchResults.replaceChildren();
+
+        if (!keyword) {
+            return;
+        }
+
+        searchTimer = setTimeout(function () {
+            searchStudents(keyword, requestId);
+        }, 300);
+
+    });
+
+    // FETCH STUDENTS FROM API
+    async function searchStudents(keyword, requestId) {
+
+        searchResults.textContent = "Searching students...";
+
+        try {
+
+            const response = await fetch(
+                `/api/students?q=${encodeURIComponent(keyword)}`,
+                {
+                    method: "GET",
+                    credentials: "same-origin"
+                }
+            );
+
+            if (!response.ok) {
+                throw new Error(
+                    `Unable to search students (${response.status})`
+                );
+            }
+
+            const students = await response.json();
+
+            // Ignore outdated search responses
+            if (requestId !== searchRequest) return;
+
+            searchResults.replaceChildren();
+
+            if (students.length === 0) {
+                searchResults.textContent = "No students found.";
+                return;
+            }
+
+            students.forEach(function (student) {
+
+                const button = document.createElement("button");
+                button.type = "button";
+                button.className = "search-result-item";
+
+                const name = document.createElement("strong");
+                name.textContent = student.full_name;
+
+                const id = document.createElement("span");
+                id.textContent = student.student_id;
+
+                button.append(name, id);
+
+                button.addEventListener("click", function () {
+                    displayStudent(student);
+                    searchResults.replaceChildren();
+                    searchInput.value = student.student_id;
+                });
+
+                searchResults.appendChild(button);
+
+            });
+
+        } catch (error) {
+
+            if (requestId !== searchRequest) return;
+
+            searchResults.textContent = error.message;
+            console.error("Student search error:", error);
+
+        }
+
+    }
+
+    // DISPLAY SELECTED STUDENT
+    function displayStudent(student) {
+
+        const statuses = {
+            library: "PENDING",
+            accounting: "PENDING"
+        };
+
+        const reasons = {
+            library: null,
+            accounting: null
+        };
+
+        (student.clearances || []).forEach(function (record) {
+
+            if (record.office in statuses) {
+                statuses[record.office] = record.status;
+                reasons[record.office] = record.reason;
+            }
+
+        });
+
+        const overallStatus =
+            statuses.library === "CLEARED" &&
+            statuses.accounting === "CLEARED"
+                ? "CLEARED"
+                : "HOLD";
+
+        studentDetails.replaceChildren();
+
+        function addInfo(label, value) {
+
+            const row = document.createElement("div");
+            row.className = "student-info-row";
+
+            const heading = document.createElement("strong");
+            heading.textContent = label;
+
+            const content = document.createElement("span");
+            content.textContent = value || "Not available";
+
+            row.append(heading, content);
+            studentDetails.appendChild(row);
+
+        }
+
+        function addStatus(office, status, reason) {
+
+            const row = document.createElement("div");
+            row.className = "student-info-row";
+
+            const heading = document.createElement("strong");
+            heading.textContent = office;
+
+            const content = document.createElement("span");
+            content.className = "clearance-status " +
+                status.toLowerCase();
+
+            content.textContent = status;
+
+            row.append(heading, content);
+
+            if (reason) {
+
+                const reasonText = document.createElement("small");
+                reasonText.textContent = "Reason: " + reason;
+
+                row.appendChild(reasonText);
+
+            }
+
+            studentDetails.appendChild(row);
+
+        }
+
+        addInfo("Student Name", student.full_name);
+        addInfo("Student ID", student.student_id);
+        addInfo("Program", student.program);
+        addInfo("Year Level", student.year_level);
+        addInfo("Registrar Status", student.registrar_status);
+
+        addStatus(
+            "Library Clearance",
+            statuses.library,
+            reasons.library
+        );
+
+        addStatus(
+            "Accounting Clearance",
+            statuses.accounting,
+            reasons.accounting
+        );
+
+        addStatus(
+            "Overall Clearance",
+            overallStatus,
+            null
+        );
+
+    }
+
+    // =============================
+    // QR SCANNER
+    // =============================
+
+    const startButton = document.getElementById("start-scanner");
+    const stopButton = document.getElementById("stop-scanner");
+    const scannerMessage = document.getElementById("scanner-message");
+
+    const qrScanner = new Html5Qrcode("qr-reader");
+    let scannerRunning = false;
+
+    startButton.addEventListener("click", async function () {
+        if (scannerRunning) return;
+
+        try {
+            scannerMessage.textContent = "Starting camera...";
+            document.body.classList.add("scanner-active");
+
+            await qrScanner.start(
+                { facingMode: "environment" },
+                {
+                    fps: 10,
+                    qrbox: { width: 320, height: 320 }
+                },
+                handleQRScan
+            );
+
+            scannerRunning = true;
+            startButton.disabled = true;
+            stopButton.disabled = false;
+            scannerMessage.textContent = "Camera is active. Scan a student QR code.";
+
+        } catch (error) {
+            document.body.classList.remove("scanner-active");
+
+            scannerMessage.textContent =
+                "Unable to start camera. Check camera permission.";
+            console.error(error);
+        }
+    });
+
+    stopButton.addEventListener("click", stopScanner);
+
+    async function stopScanner() {
+        if (!scannerRunning) return;
+
+        try {
+            await qrScanner.stop();
+            await qrScanner.clear();
+        } catch (error) {
+            console.error(error);
+        }
+
+        scannerRunning = false;
+        startButton.disabled = false;
+        stopButton.disabled = true;
+
+        document.body.classList.remove("scanner-active");
+
+        scannerMessage.textContent = "Scanner stopped.";
+    }
+
+    async function handleQRScan(decodedText) {
+        if (scannerRunning) {
+            await stopScanner();
+        }
+
+        scannerMessage.textContent = "QR detected. Verifying...";
+
+        try {
+            const scannedURL = new URL(decodedText);
+
+            if (!scannedURL.pathname.startsWith("/api/qr/verify/")) {
+                scannerMessage.textContent = "Invalid QR code format.";
+                return;
+            }
+
+            const token = scannedURL.pathname.split("/").pop();
+
+            if (!token) {
+                scannerMessage.textContent = "QR token is missing.";
+                return;
+            }
+
+            const response = await fetch(
+                `/api/qr/scan/${encodeURIComponent(token)}`,
+                {
+                    method: "GET",
+                    credentials: "same-origin"
+                }
+            );
+
+            const data = await response.json();
+
+            if (!response.ok || !data.verified) {
+                scannerMessage.textContent =
+                    data.message || "QR verification failed.";
+                return;
+            }
+
+            displayStudent(data.student);
+
+            searchInput.value = data.student.student_id;
+            searchResults.replaceChildren();
+
+            scannerMessage.textContent =
+                "QR verified successfully. Student information loaded.";
+
+        } catch (error) {
+            console.error(error);
+            scannerMessage.textContent =
+                "Unable to verify QR code. Please try again.";
+        }
+    }
+    
+
+});
+
+</script>
+
+</body>
+</html>

@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reports | DNSC E-Clearance</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/eclearance.css') }}">
+</head>
+
+<body>
+
+<div class="ec-layout">
+
+    <!-- SIDEBAR -->
+    <aside class="ec-sidebar">
+
+        <div class="ec-brand">
+            <h2>DNSC e-Clearance</h2>
+            <p>E-Clearance Staff Portal</p>
+        </div>
+
+        <nav class="ec-nav">
+
+            <p class="ec-menu-label">MAIN MENU</p>
+
+            <a href="{{ url_for('pages.dashboard') }}">
+                Dashboard
+            </a>
+
+            <a href="{{ url_for('pages.verify_student') }}">
+                Verify Student
+            </a>
+
+            <a href="{{ url_for('pages.clearance_period') }}">
+                Clearance Period
+            </a>
+
+            <a href="{{ url_for('pages.eclearance_calendar') }}">
+                Calendar
+            </a>
+
+            <p class="ec-menu-label">SYSTEM MANAGEMENT</p>
+
+            <a href="{{ url_for('pages.eclearance_api_monitoring') }}">
+                API Monitoring
+            </a>
+
+            <a href="{{ url_for('pages.eclearance_activity_logs') }}">
+                Activity Logs
+            </a>
+
+            <a href="{{ url_for('pages.eclearance_reports') }}" class="active">
+                Reports
+            </a>
+
+        </nav>
+
+        <div class="ec-logout">
+            <a href="{{ url_for('auth.logout') }}">Logout</a>
+        </div>
+
+    </aside>
+
+
+    <!-- MAIN CONTENT -->
+    <main class="ec-main">
+
+        <header class="ec-topbar">
+            <span>E-Clearance Staff</span>
+        </header>
+
+        <div class="ec-content">
+
+            <h1 class="ec-page-title">Clearance Reports</h1>
+
+            <p class="ec-page-subtitle">
+                View student clearance progress and office status summaries.
+            </p>
+
+
+            <!-- SUMMARY CARDS -->
+            <section class="ec-stats">
+
+                <div class="ec-card">
+                    <div class="ec-card-label">Total Students</div>
+                    <div class="ec-card-value">{{ total_students }}</div>
+                    <div class="ec-card-description">
+                        Registered students
+                    </div>
+                </div>
+
+                <div class="ec-card">
+                    <div class="ec-card-label">Fully Cleared</div>
+                    <div class="ec-card-value api-online">
+                        {{ fully_cleared }}
+                    </div>
+                    <div class="ec-card-description">
+                        Cleared by both offices
+                    </div>
+                </div>
+
+                <div class="ec-card">
+                    <div class="ec-card-label">Pending Students</div>
+                    <div class="ec-card-value api-offline">
+                        {{ pending_students }}
+                    </div>
+                    <div class="ec-card-description">
+                        With outstanding clearance
+                    </div>
+                </div>
+
+            </section>
+
+
+            <!-- STUDENT CLEARANCE TABLE -->
+            <section class="ec-card">
+
+                <div class="reports-header">
+                    <h2 class="ec-section-title">
+                        Student Clearance Summary
+                    </h2>
+
+                    <a href="{{ url_for('pages.download_clearance_report') }}"
+                    class="report-download-btn">
+                        Download CSV
+                    </a>
+
+                    <a href="{{ url_for('pages.download_clearance_report_json') }}"
+                        class="report-download-btn report-json-btn">
+                            Download JSON
+                    </a>
+                </div>
+
+                <p class="ec-card-description">
+                    Clearance status from the Library and Accounting offices.
+                </p>
+
+                <div class="ec-table-container">
+
+                    <table class="ec-table">
+
+                        <thead>
+                            <tr>
+                                <th>Student ID</th>
+                                <th>Student Name</th>
+                                <th>Program</th>
+                                <th>Year</th>
+                                <th>Library</th>
+                                <th>Accounting</th>
+                                <th>Overall Status</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+
+                            {% for student in report_data %}
+
+                            <tr>
+                                <td>{{ student.student_id }}</td>
+                                <td>{{ student.full_name }}</td>
+                                <td>{{ student.program }}</td>
+                                <td>{{ student.year_level }}</td>
+                                
+                                <td>
+                                    <span class="status-badge status-{{ student.library_status|lower }}">
+                                        {{ student.library_status }}
+                                    </span>
+                                </td>
+
+                                <td>
+                                    <span class="status-badge status-{{ student.accounting_status|lower }}">
+                                        {{ student.accounting_status }}
+                                    </span>
+                                </td>
+
+                                <td>
+                                    {% if student.overall_status == "FULLY CLEARED" %}
+                                        <span class="status-badge status-cleared overall-badge">
+                                            FULLY CLEARED
+                                        </span>
+                                    {% else %}
+                                        <span class="status-badge status-pending overall-badge">
+                                            PENDING
+                                        </span>
+                                    {% endif %}
+                                </td>
+
+
+                            </tr>
+
+                            {% else %}
+
+                            <tr>
+                                <td colspan="7">
+                                    No student records found.
+                                </td>
+                            </tr>
+
+                            {% endfor %}
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </section>
+
+        </div>
+
+    </main>
+
+</div>
+
+</body>
+</html>

@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DNSC e-Clearance Slip</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/clearance_slip.css') }}">
+</head>
+
+<body>
+
+<div class="slip">
+
+    <div class="slip-header">
+        <h1>DNSC e-Clearance Hub</h1>
+        <p class="subtitle">Student Clearance Slip</p>
+    </div>
+
+    <div class="slip-content">
+
+        <div class="slip-details">
+
+            <div class="student-info">
+                <strong>{{ student.full_name }}</strong><br>
+                Student ID: {{ student.student_id }}<br>
+                Program: {{ student.program }}<br>
+                Year Level: {{ student.year_level }}<br>
+                Date Generated: {{ printed_date }}
+            </div>
+
+            <div class="status-section">
+                <h3>Office Clearance Status</h3>
+
+                <div class="status-row">
+                    <span>Library</span>
+                    <span class="status
+                        {% if offices.library == 'CLEARED' %}cleared
+                        {% elif offices.library == 'HOLD' %}hold
+                        {% else %}pending{% endif %}">
+                        {{ offices.library }}
+                    </span>
+                </div>
+
+                <div class="status-row">
+                    <span>Accounting</span>
+                    <span class="status
+                        {% if offices.accounting == 'CLEARED' %}cleared
+                        {% elif offices.accounting == 'HOLD' %}hold
+                        {% else %}pending{% endif %}">
+                        {{ offices.accounting }}
+                    </span>
+                </div>
+            </div>
+
+            <div class="overall">
+                Overall Clearance:
+                <strong class="status
+                    {% if overall_status == 'CLEARED' %}cleared
+                    {% else %}hold{% endif %}">
+                    {{ overall_status }}
+                </strong>
+            </div>
+
+        </div>
+
+        <div class="qr-section">
+
+            {% if overall_status == 'CLEARED' and qr_data %}
+
+                <div class="qr-code">
+                    <img src="{{ qr_data }}"
+                         alt="Clearance Verification QR Code">
+                </div>
+
+                <p class="notice">
+                    Present this QR clearance slip to authorized
+                    personnel for verification.
+                </p>
+
+            {% else %}
+
+                <div class="qr-unavailable">
+                    <p>QR Code Not Available</p>
+                </div>
+
+                <p class="notice">
+                    Your clearance is not yet complete. Please coordinate
+                    with the office or offices that have not marked your
+                    record as CLEARED.
+                </p>
+
+            {% endif %}
+
+        </div>
+
+    </div>
+
+    <div class="slip-actions">
+        <button type="button" onclick="window.print()">
+            Print Clearance Slip
+        </button>
+    </div>
+
+</div>
+
+</body>
+</html>

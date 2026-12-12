@@ -1,0 +1,987 @@
+{% extends "base.html" %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/library.css') }}">
+{% endblock %}
+
+{% block content %}
+
+<div class="library-dashboard" id="libraryTop">
+
+    <!-- SIDEBAR -->
+    <aside class="library-sidebar">
+        <div class="library-brand">
+            <div class="library-brand-icon">L</div>
+            <div>
+                <strong>DNSC Library Portal</strong>
+                <small>Library Staff Dashboard</small>
+            </div>
+        </div>
+
+        <p class="library-nav-label">MENU</p>
+
+        <nav class="library-nav">
+            <a href="#libraryTop" class="active">Dashboard</a>
+            <a href="#libraryRecords">Clearance Records</a>
+            <a href="{{ url_for('pages.library_borrowing') }}">
+                Borrowing Books & Fines
+            </a>
+        </nav>
+
+        <div class="library-sidebar-footer">
+            <span class="library-sidebar-dot"></span>
+            <span>Library Staff</span>
+        </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <div class="library-main">
+
+        <!-- HEADER -->
+        <header class="library-header">
+            <div>
+                <p class="library-eyebrow">LIBRARY MANAGEMENT</p>
+                <h1>Library Dashboard</h1>
+                <p class="library-header-description">
+                    Manage student library clearance records.
+                </p>
+            </div>
+
+            <div class="library-header-label">
+                <span class="library-header-dot"></span>
+                Staff Workspace
+            </div>
+        </header>
+
+        <!-- SUMMARY CARDS -->
+        <section class="library-summary">
+
+            <div class="library-summary-card">
+                <div>
+                    <p>Total Students</p>
+                    <h2 id="libraryTotalStudents">0</h2>
+                </div>
+            </div>
+
+            <div class="library-summary-card">
+                <div>
+                    <p>Cleared</p>
+                    <h2 id="libraryClearedCount">0</h2>
+                </div>
+            </div>
+
+            <div class="library-summary-card">
+                <div>
+                    <p>On Hold</p>
+                    <h2 id="libraryHoldCount">0</h2>
+                </div>
+            </div>
+
+            <div class="library-summary-card">
+                <div>
+                    <p>Pending</p>
+                    <h2 id="libraryPendingCount">0</h2>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- CLEARANCE RECORDS -->
+        <section class="library-records" id="libraryRecords">
+
+            <div class="library-section-heading">
+                <div>
+                    <p class="library-eyebrow">STUDENT MANAGEMENT</p>
+                    <h2>Library Clearance Records</h2>
+                    <p>
+                        Search for a student and update their Library
+                        clearance status.
+                    </p>
+                </div>
+
+                <span class="library-record-label">Student Records</span>
+            </div>
+
+            <!-- SEARCH -->
+            <div class="library-search-wrapper">
+                <span class="library-search-icon">⌕</span>
+
+                <input
+                    type="text"
+                    id="librarySearch"
+                    placeholder="Search by Student ID, name, or program..."
+                    onkeyup="searchLibraryStudents()"
+                >
+            </div>
+
+            <!-- STUDENT TABLE -->
+            <div class="library-table-wrapper">
+                <table class="library-table">
+
+                    <thead>
+                        <tr>
+                            <th>Student ID</th>
+                            <th>Student Name</th>
+                            <th>Program</th>
+                            <th>Status</th>
+                            <th>Reason / Remarks</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+
+                    <tbody
+                        id="libraryStudentTable"
+                        data-update-url="{{ url_for('api.update_clearance', student_id='STUDENT_ID_PLACEHOLDER', office='library') }}"
+                    >
+                        <tr>
+                            <td colspan="6" class="library-loading">
+                                Loading student records...
+                            </td>
+                        </tr>
+                    </tbody>
+
+                </table>
+            </div>
+
+        </section>
+
+        <footer class="library-footer">
+            DNSC e-Clearance Hub · Library Management
+        </footer>
+
+    </div>
+</div>
+
+
+<!-- ========================================
+     VIEW FULL LIBRARY DETAILS MODAL
+========================================= -->
+
+<div id="libraryDetailsModal" class="library-modal" aria-hidden="true">
+
+    <div
+        class="library-modal-backdrop"
+        onclick="closeLibraryDetails()"
+    ></div>
+
+    <div
+        class="library-modal-content"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="libraryDetailsTitle"
+    >
+
+        <div class="library-modal-header">
+            <div>
+                <p class="library-eyebrow">STUDENT LIBRARY INFORMATION</p>
+                <h2 id="libraryDetailsTitle">
+                    Library Clearance Details
+                </h2>
+                <p
+                    id="libraryDetailsStudent"
+                    class="library-modal-student"
+                ></p>
+            </div>
+
+            <button
+                type="button"
+                class="library-modal-close"
+                onclick="closeLibraryDetails()"
+                aria-label="Close"
+            >
+                &times;
+            </button>
+        </div>
+
+        <div id="libraryDetailsBody" class="library-modal-body">
+            Loading library details...
+        </div>
+
+        <div class="library-modal-footer">
+            <button
+                type="button"
+                class="library-modal-done"
+                onclick="closeLibraryDetails()"
+            >
+                Close
+            </button>
+        </div>
+
+    </div>
+</div>
+
+
+<script>
+
+
+// ========================================
+// LIBRARY DASHBOARD JAVASCRIPT
+// ========================================
+
+let activeLibraryStudentId = null;
+
+
+// ========================================
+// LOAD STUDENTS WHEN PAGE OPENS
+// ========================================
+
+document.addEventListener("DOMContentLoaded", function () {
+    loadLibraryStudents();
+});
+
+
+// ========================================
+// LOAD STUDENT RECORDS
+// ========================================
+
+async function loadLibraryStudents() {
+
+    const table = document.getElementById("libraryStudentTable");
+    const searchInput = document.getElementById("librarySearch");
+    const currentSearch = searchInput ? searchInput.value : "";
+
+    try {
+
+        const response = await fetch("/api/students");
+
+        if (!response.ok) {
+            throw new Error("Failed to load student records.");
+        }
+
+        const students = await response.json();
+
+        table.innerHTML = "";
+
+        let clearedCount = 0;
+        let holdCount = 0;
+        let pendingCount = 0;
+
+        if (students.length === 0) {
+
+            table.innerHTML = `
+                <tr>
+                    <td colspan="6" class="library-loading">
+                        No students found.
+                    </td>
+                </tr>
+            `;
+
+            updateLibrarySummary(0, 0, 0, 0);
+            return;
+        }
+
+        students.forEach(student => {
+
+            const libraryRecord = (student.clearances || [])
+                .find(record => record.office === "library");
+
+            const status = libraryRecord
+                ? (libraryRecord.status || "PENDING").toUpperCase()
+                : "PENDING";
+
+            const reason = libraryRecord
+                ? libraryRecord.reason || ""
+                : "";
+
+            if (status === "CLEARED") {
+                clearedCount++;
+            } else if (status === "HOLD") {
+                holdCount++;
+            } else {
+                pendingCount++;
+            }
+
+            const row = document.createElement("tr");
+
+            row.className = "library-student-row";
+
+            row.dataset.search =
+                `${student.student_id || ""} ${student.full_name || ""} ${student.program || ""}`.toLowerCase();
+
+            // STUDENT ID
+            const idCell = document.createElement("td");
+            idCell.className = "library-student-id";
+            idCell.textContent = student.student_id || "N/A";
+
+            // STUDENT NAME
+            const nameCell = document.createElement("td");
+            nameCell.className = "library-student-name";
+            nameCell.textContent = student.full_name || "N/A";
+
+            // PROGRAM
+            const programCell = document.createElement("td");
+            programCell.className = "library-program";
+            programCell.textContent = student.program || "N/A";
+
+            // STATUS
+            const statusCell = document.createElement("td");
+
+            const badge = document.createElement("span");
+
+            badge.className =
+                "status-badge status-" + status.toLowerCase();
+
+            badge.textContent = status;
+
+            statusCell.appendChild(badge);
+
+            // REASON / REMARKS
+            const reasonCell = document.createElement("td");
+
+            const reasonInput = document.createElement("input");
+
+            reasonInput.type = "text";
+            reasonInput.className = "library-reason";
+            reasonInput.maxLength = 255;
+            reasonInput.placeholder = "Enter reason if on HOLD";
+            reasonInput.value = reason;
+
+            reasonCell.appendChild(reasonInput);
+
+            // VIEW FULL
+            const viewFullButton = document.createElement("button");
+
+            viewFullButton.type = "button";
+            viewFullButton.className = "library-view-full";
+            viewFullButton.textContent = "View Full";
+
+            viewFullButton.addEventListener("click", function () {
+
+                openLibraryDetails(
+                    student.student_id,
+                    student.full_name || "N/A"
+                );
+
+            });
+
+            reasonCell.appendChild(viewFullButton);
+
+            // ACTION
+            const actionCell = document.createElement("td");
+
+            actionCell.className = "library-action-cell";
+
+            const statusSelect = document.createElement("select");
+
+            statusSelect.className = "library-status";
+
+            ["CLEARED", "HOLD"].forEach(value => {
+
+                const option = document.createElement("option");
+
+                option.value = value;
+                option.textContent = value;
+
+                statusSelect.appendChild(option);
+
+            });
+
+            statusSelect.value =
+                status === "CLEARED" ? "CLEARED" : "HOLD";
+
+            const saveButton = document.createElement("button");
+
+            saveButton.type = "button";
+            saveButton.className = "library-save-button";
+            saveButton.textContent = "Save";
+
+            saveButton.addEventListener("click", function () {
+
+                saveLibraryClearance(
+                    saveButton,
+                    student.student_id
+                );
+
+            });
+
+            const message = document.createElement("p");
+
+            message.className = "library-save-message";
+
+            actionCell.appendChild(statusSelect);
+            actionCell.appendChild(saveButton);
+            actionCell.appendChild(message);
+
+            row.appendChild(idCell);
+            row.appendChild(nameCell);
+            row.appendChild(programCell);
+            row.appendChild(statusCell);
+            row.appendChild(reasonCell);
+            row.appendChild(actionCell);
+
+            table.appendChild(row);
+
+        });
+
+        updateLibrarySummary(
+            students.length,
+            clearedCount,
+            holdCount,
+            pendingCount
+        );
+
+        searchLibraryStudents();
+
+    } catch (error) {
+
+        console.error("Library dashboard API error:", error);
+
+        table.innerHTML = `
+            <tr>
+                <td colspan="6" class="library-error">
+                    Unable to load student records.
+                </td>
+            </tr>
+        `;
+
+    }
+
+}
+
+
+// ========================================
+// UPDATE SUMMARY CARDS
+// ========================================
+
+function updateLibrarySummary(total, cleared, hold, pending) {
+
+    document.getElementById("libraryTotalStudents").textContent = total;
+    document.getElementById("libraryClearedCount").textContent = cleared;
+    document.getElementById("libraryHoldCount").textContent = hold;
+    document.getElementById("libraryPendingCount").textContent = pending;
+
+}
+
+
+// ========================================
+// SEARCH STUDENTS
+// ========================================
+
+function searchLibraryStudents() {
+
+    const search = document.getElementById("librarySearch")
+        .value.toLowerCase();
+
+    document.querySelectorAll(".library-student-row").forEach(row => {
+
+        const student = row.dataset.search || "";
+
+        row.style.display =
+            student.includes(search) ? "" : "none";
+
+    });
+
+}
+
+
+// ========================================
+// VIEW FULL LIBRARY DETAILS
+// ========================================
+
+async function openLibraryDetails(studentId, studentName) {
+
+    activeLibraryStudentId = studentId;
+
+    const modal = document.getElementById("libraryDetailsModal");
+    const title = document.getElementById("libraryDetailsStudent");
+    const body = document.getElementById("libraryDetailsBody");
+
+    title.textContent = `${studentName} (${studentId})`;
+    body.textContent = "Loading library details...";
+
+    modal.classList.add("is-open");
+    modal.setAttribute("aria-hidden", "false");
+
+    document.body.style.overflow = "hidden";
+
+    createModalStatusControl();
+
+    await loadLibraryDetails(studentId);
+
+}
+
+
+// ========================================
+// CREATE STATUS CONTROL IN MODAL HEADER
+// ========================================
+
+function createModalStatusControl() {
+
+    const header = document.querySelector(".library-modal-header");
+
+    if (!header || document.getElementById("libraryModalStatus")) {
+        return;
+    }
+
+    const control = document.createElement("div");
+
+    control.className = "library-modal-status-control";
+
+    const label = document.createElement("label");
+    label.textContent = "Status";
+    label.htmlFor = "libraryModalStatus";
+
+    const select = document.createElement("select");
+    select.id = "libraryModalStatus";
+
+    ["HOLD", "CLEARED"].forEach(value => {
+
+        const option = document.createElement("option");
+
+        option.value = value;
+        option.textContent = value;
+
+        select.appendChild(option);
+
+    });
+
+    const saveButton = document.createElement("button");
+
+    saveButton.type = "button";
+    saveButton.className = "library-save-button";
+    saveButton.textContent = "Save Status";
+
+    saveButton.addEventListener("click", saveLibraryModalStatus);
+
+    control.appendChild(label);
+    control.appendChild(select);
+    control.appendChild(saveButton);
+
+    const closeButton = header.querySelector(".library-modal-close");
+
+    if (closeButton) {
+        header.insertBefore(control, closeButton);
+    } else {
+        header.appendChild(control);
+    }
+
+}
+
+
+// ========================================
+// LOAD AND DISPLAY LIBRARY DETAILS
+// ========================================
+
+async function loadLibraryDetails(studentId) {
+
+    const body = document.getElementById("libraryDetailsBody");
+
+    try {
+
+        const response = await fetch(
+            `/api/library/student/${encodeURIComponent(studentId)}/details`
+        );
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            throw new Error(result.error || "Unable to load details.");
+        }
+
+        body.innerHTML = "";
+
+        // IMPORTED LIBRARY RECORDS
+        addActionableLibrarySection(
+            body,
+            "Imported Library Records",
+            result.imported_records || [],
+            "imported",
+            studentId
+        );
+
+        // CURRENTLY BORROWED BOOKS
+        addActionableLibrarySection(
+            body,
+            "Currently Borrowed Books",
+            result.borrowed_books || [],
+            "book",
+            studentId
+        );
+
+        // UNPAID FINES
+        addActionableLibrarySection(
+            body,
+            "Unpaid Fines",
+            result.unpaid_fines || [],
+            "fine",
+            studentId
+        );
+
+        // UPDATE MODAL STATUS
+        const statusSelect = document.getElementById("libraryModalStatus");
+
+        if (statusSelect) {
+            statusSelect.value = result.status || "PENDING";
+        }
+
+    } catch (error) {
+
+        body.textContent = error.message;
+
+    }
+
+}
+
+
+// ========================================
+// DISPLAY RECORDS WITH CLEAR ACTIONS
+// ========================================
+
+function addActionableLibrarySection(
+    container,
+    heading,
+    records,
+    type,
+    studentId
+) {
+
+    const section = document.createElement("section");
+
+    section.className = "library-detail-section";
+
+    const title = document.createElement("h3");
+
+    title.textContent = heading;
+
+    section.appendChild(title);
+
+    if (!records.length) {
+
+        const empty = document.createElement("p");
+
+        empty.className = "library-detail-empty";
+        empty.textContent = "No records.";
+
+        section.appendChild(empty);
+
+    } else {
+
+        records.forEach(record => {
+
+            const item = document.createElement("div");
+
+            item.className = "library-imported-item";
+
+            const text = document.createElement("span");
+
+            if (type === "imported") {
+
+                text.textContent = record.text;
+
+            } else if (type === "book") {
+
+                text.textContent =
+                    `${record.book_title} — Borrowed: ${record.borrowed_date || "—"}; Due: ${record.due_date || "—"}`;
+
+            } else {
+
+                text.textContent =
+                    `₱${record.amount} — ${record.reason}`;
+
+            }
+
+            const clearButton = document.createElement("button");
+
+            clearButton.type = "button";
+            clearButton.className = "library-small-button";
+            clearButton.textContent = "Clear";
+
+            clearButton.addEventListener("click", async function () {
+
+                let confirmation = "";
+
+                if (type === "imported") {
+                    confirmation = "Clear this imported library record?";
+                } else if (type === "book") {
+                    confirmation = "Mark this book as returned?";
+                } else {
+                    confirmation = "Mark this fine as paid?";
+                }
+
+                if (!confirm(confirmation)) {
+                    return;
+                }
+
+                clearButton.disabled = true;
+
+                if (type === "imported") {
+
+                    await clearImportedLibraryRecord(
+                        studentId,
+                        record.index
+                    );
+
+                } else {
+
+                    await clearManualLibraryRecord(
+                        studentId,
+                        record.id,
+                        type
+                    );
+
+                }
+
+            });
+
+            item.appendChild(text);
+            item.appendChild(clearButton);
+
+            section.appendChild(item);
+
+        });
+
+    }
+
+    container.appendChild(section);
+
+}
+
+
+// ========================================
+// CLEAR ONE IMPORTED RECORD
+// ========================================
+
+async function clearImportedLibraryRecord(studentId, index) {
+
+    try {
+
+        const response = await fetch(
+            `/api/library/student/${encodeURIComponent(studentId)}/clear-imported`,
+            {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({ index: index })
+            }
+        );
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            throw new Error(result.error || "Unable to clear record.");
+        }
+
+        await loadLibraryDetails(studentId);
+        await loadLibraryStudents();
+
+    } catch (error) {
+
+        alert(error.message);
+
+    }
+
+}
+
+
+// ========================================
+// CLEAR MANUAL BOOK OR FINE
+// ========================================
+
+async function clearManualLibraryRecord(studentId, recordId, type) {
+
+    try {
+
+        const formData = new URLSearchParams();
+
+        formData.append(
+            "action",
+            type === "book" ? "return_book" : "pay_fine"
+        );
+
+        formData.append("student_id", studentId);
+
+        formData.append(
+            type === "book" ? "borrowing_id" : "fine_id",
+            recordId
+        );
+
+        const response = await fetch("/library/borrowing", {
+
+            method: "POST",
+
+            headers: {
+                "Content-Type": "application/x-www-form-urlencoded"
+            },
+
+            body: formData.toString()
+
+        });
+
+        if (!response.ok) {
+            throw new Error("Unable to update this record.");
+        }
+
+        await loadLibraryDetails(studentId);
+        await loadLibraryStudents();
+
+    } catch (error) {
+
+        alert(error.message);
+
+    }
+
+}
+
+
+// ========================================
+// UPDATE LIBRARY STATUS FROM MODAL
+// ========================================
+
+async function saveLibraryModalStatus() {
+
+    const studentId = activeLibraryStudentId;
+
+    const statusSelect = document.getElementById("libraryModalStatus");
+
+    if (!studentId || !statusSelect) {
+        return;
+    }
+
+    try {
+
+        const response = await fetch(
+            `/api/library/student/${encodeURIComponent(studentId)}/status`,
+            {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    status: statusSelect.value
+                })
+            }
+        );
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            throw new Error(result.error || "Unable to update status.");
+        }
+
+        alert(result.message);
+
+        await loadLibraryDetails(studentId);
+        await loadLibraryStudents();
+
+    } catch (error) {
+
+        alert(error.message);
+
+    }
+
+}
+
+
+// ========================================
+// CLOSE VIEW FULL MODAL
+// ========================================
+
+function closeLibraryDetails() {
+
+    const modal = document.getElementById("libraryDetailsModal");
+
+    modal.classList.remove("is-open");
+    modal.setAttribute("aria-hidden", "true");
+
+    document.body.style.overflow = "";
+
+}
+
+
+document.addEventListener("keydown", function (event) {
+
+    if (event.key === "Escape") {
+        closeLibraryDetails();
+    }
+
+});
+
+
+// ========================================
+// SAVE LIBRARY CLEARANCE FROM TABLE
+// ========================================
+
+async function saveLibraryClearance(button, studentId) {
+
+    const row = button.closest("tr");
+
+    const status = row.querySelector(".library-status").value;
+
+    const reason = row.querySelector(".library-reason").value.trim();
+
+    const message = row.querySelector(".library-save-message");
+
+    if (status === "HOLD" && !reason) {
+
+        message.textContent = "Please enter a reason for HOLD.";
+
+        message.className =
+            "library-save-message error-message";
+
+        return;
+    }
+
+    const table = document.getElementById("libraryStudentTable");
+
+    const url = table.dataset.updateUrl.replace(
+        "STUDENT_ID_PLACEHOLDER",
+        encodeURIComponent(studentId)
+    );
+
+    button.disabled = true;
+
+    message.textContent = "Saving...";
+    message.className = "library-save-message";
+
+    try {
+
+        const response = await fetch(url, {
+
+            method: "POST",
+
+            headers: {
+                "Content-Type": "application/json"
+            },
+
+            body: JSON.stringify({
+                status: status,
+                reason: reason
+            })
+
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            throw new Error(
+                result.error || "Unable to update clearance."
+            );
+        }
+
+        message.textContent = "Successfully updated!";
+
+        message.className =
+            "library-save-message success-message";
+
+        await loadLibraryStudents();
+
+    } catch (error) {
+
+        message.textContent = error.message;
+
+        message.className =
+            "library-save-message error-message";
+
+    } finally {
+
+        button.disabled = false;
+
+    }
+
+}
+
+
+</script>
+
+{% endblock %}
